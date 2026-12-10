@@ -2,8 +2,11 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { RotateCcw, Crown } from 'lucide-react';
 import { PLAYER_COLORS, getInitials, playerTextColor } from '../lib/extensions.js';
 import { CurrentPlayerBadge } from './CurrentPlayerBadge.jsx';
+import { useT, useLang, numberLocale } from '../lib/i18n.js';
 
 function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 'turn', pendingPreview = 0, target, displayMode = 'delta', onToggleMode, hideModeToolbar = false, hideModeToggle = false, compactObserver = false, extensions = {} }) {
+  const t = useT();
+  const locale = numberLocale(useLang());
   if (!tournament || !Array.isArray(tournament.players) || !Array.isArray(tournament.rounds)) return null;
   const { players, rounds } = tournament;
   const tableRef = useRef(null);
@@ -61,7 +64,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
     >
       {onToggleMode && !hideModeToolbar && (
         <div className={`ks-observer-toolbar flex items-center justify-between border-b border-amber-900/30 bg-stone-950/60 ${compactObserver ? 'px-3 py-1' : 'px-3 py-1.5'}`}>
-          <div className={`ks-display ks-gold text-center flex-1 ${compactObserver ? 'text-xs' : 'text-sm'}`}>POZOROVATEĽ · ŽIVÝ PREHĽAD SKÓRE</div>
+          <div className={`ks-display ks-gold text-center flex-1 ${compactObserver ? 'text-xs' : 'text-sm'}`}>{t('game.observer')}</div>
           {!hideModeToggle && (
             <button onClick={onToggleMode} className={`ks-press ks-mono ks-gold flex items-center gap-1 rounded-sm hover:bg-amber-900/20 ${compactObserver ? 'text-[10px] px-2 py-0.5' : 'text-[10px] px-2 py-0.5'}`}>
               <RotateCcw size={10} />
@@ -80,7 +83,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
           </colgroup>
           <thead>
             <tr className="border-b border-amber-900/40">
-              <th className="ks-mono ks-muted text-xs font-normal py-3 px-2 text-center sticky left-0 backdrop-blur" style={{ width: 36, background: 'var(--ks-sticky-bg, rgba(14,12,10,0.97))' }}>K</th>
+              <th className="ks-mono ks-muted text-xs font-normal py-3 px-2 text-center sticky left-0 backdrop-blur" style={{ width: 36, background: 'var(--ks-sticky-bg, rgba(14,12,10,0.97))' }}>{t('archive.table.round')}</th>
               {players.map((p, i) => {
                 const showCrown = extensions.leaderCrown && i === leaderIdx && maxTotal > 0;
                 const isCurrent = isTurnHighlight && i === highlightPlayer;
@@ -142,7 +145,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
                       {raw === 'dash' && displayMode !== 'cumulative' && <span className="ks-muted">—</span>}
                       {typeof value === 'number' && (
                         <span className={`font-medium ${value < 0 ? 'ks-score-negative text-red-300' : 'ks-cream'}`}>
-                          {value.toLocaleString('sk-SK')}
+                          {value.toLocaleString(locale)}
                         </span>
                       )}
                       {(value === null || value === undefined) && (
@@ -159,14 +162,14 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
           <tfoot>
             <tr className="border-t-2 border-amber-700/50">
               <td className="ks-mono ks-gold text-xs py-2 px-2 text-center sticky left-0" style={{ background: 'var(--ks-sticky-bg2, rgba(10,8,6,0.98))' }}>Σ</td>
-              {totals.map((t, i) => {
-                const reached = target && t >= target;
+              {totals.map((total, i) => {
+                const reached = target && total >= target;
                 const color = extensions.coloredAvatars ? PLAYER_COLORS[i % PLAYER_COLORS.length] : null;
                 const isCurrent = isTurnHighlight && i === highlightPlayer;
                 return (
-                  <td key={`${i}-${extensions.animatedScore ? t : 0}`}
+                  <td key={`${i}-${extensions.animatedScore ? total : 0}`}
                       className={`text-center py-2 px-2 ks-display text-lg font-bold transition-colors ${extensions.animatedScore ? 'ks-score-in' : ''} ${
-                        t < 0 ? 'ks-score-negative text-red-300' : reached ? 'ks-gold' : i === highlightPlayer ? 'ks-gold' : 'ks-cream'
+                        total < 0 ? 'ks-score-negative text-red-300' : reached ? 'ks-gold' : i === highlightPlayer ? 'ks-gold' : 'ks-cream'
                       } ${
                         isCurrent
                           ? `ks-current-player-column ${extensions.progressBar ? '' : 'ks-current-player-column-bottom'}`
@@ -175,7 +178,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
                       style={{
                         color: extensions.coloredAvatars ? playerTextColor(i) : undefined,
                       }}>
-                    {t.toLocaleString('sk-SK')}
+                    {total.toLocaleString(locale)}
                   </td>
                 );
               })}
@@ -183,8 +186,8 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
             {extensions.progressBar && target && (
               <tr>
                 <td style={{ background: 'var(--ks-sticky-bg2, rgba(10,8,6,0.98))' }} />
-                {totals.map((t, i) => {
-                  const pct = Math.min(100, Math.max(0, (t / target) * 100));
+                {totals.map((total, i) => {
+                  const pct = Math.min(100, Math.max(0, (total / target) * 100));
                   const color = PLAYER_COLORS[i % PLAYER_COLORS.length];
                   const isCurrent = isTurnHighlight && i === highlightPlayer;
                   return (

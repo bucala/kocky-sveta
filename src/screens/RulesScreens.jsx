@@ -103,7 +103,7 @@ export function RulesEditor({ rules, onSave, onBack, onReset, selectedSkin }) {
   async function remove(id) { if (await showConfirm(t('rules.remove.msg'), { title: t('rules.remove.title'), confirmLabel: t('rules.remove.confirm'), danger: true })) setDraft(prev => prev.filter(r => r.id !== id)); }
   function add() {
     const id = 'r' + Date.now();
-    const newRule = { id, name: 'Nové pravidlo', description: 'Popis pravidla', points: 100, type: 'numeric', dice: [] };
+    const newRule = { id, name: t('rules.new.name'), description: t('rules.new.desc'), points: 100, type: 'numeric', dice: [] };
     setDraft(prev => [...prev, newRule]);
     setEditingId(id);
   }
@@ -344,7 +344,7 @@ export function RuleEditCard({ rule, isEditing, onEdit, onUpdate, onRemove }) {
               onChange={(e) => {
                 const newType = e.target.value;
                 if (newType === 'select') {
-                  onUpdate({ type: 'select', options: rule.options || ['Možnosť 1', 'Možnosť 2'], selected: rule.selected || (rule.options?.[0] || 'Možnosť 1') });
+                  onUpdate({ type: 'select', options: rule.options || [t('rules.new.option', { n: 1 }), t('rules.new.option', { n: 2 })], selected: rule.selected || (rule.options?.[0] || t('rules.new.option', { n: 1 })) });
                 } else onUpdate({ type: 'numeric' });
               }}
               className="w-full bg-stone-950/60 border ks-border-sub rounded-sm px-3 py-2 ks-cream ks-body outline-none focus:border-amber-700">

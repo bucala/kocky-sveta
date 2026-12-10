@@ -143,6 +143,26 @@ export const SKIN_PRESETS = {
   },
 };
 
+// Anglické názvy skinov – len na zobrazenie, podľa id (id ani `name` sa nemenia).
+const SKIN_NAMES_EN = {
+  classic: 'Classic',
+  forest: 'Forest',
+  royal: 'Royal',
+  parchment: 'Parchment',
+  walnut: 'Walnut',
+  rosered: 'Rose Red',
+  ruby: 'Ruby',
+  blackwhite: 'Black & White',
+  whiteblack: 'White & Black',
+  brawlstars: 'Arena',
+  brawlblue: 'Arena Blue',
+  harrypotter: 'Magic Parchment',
+};
+
+export function skinName(skin, lang) {
+  return (lang === 'en' && SKIN_NAMES_EN[skin?.id]) || skin?.name;
+}
+
 
 export function skinVarsCss(selectedSkin, selectedFont) {
   const font = FONT_PRESETS[selectedFont] || FONT_PRESETS.default;

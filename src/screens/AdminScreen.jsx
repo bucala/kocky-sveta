@@ -4,6 +4,7 @@ import { Shield, Bug, Wifi, Copy, Zap, Terminal, Wrench, BarChart2, RefreshCw } 
 import { Header } from '../components/ui.jsx';
 import { ToggleRow } from '../atoms/ToggleRow.jsx';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
+import { useT } from '../lib/i18n.js';
 
 // ─── Sekcia ──────────────────────────────────────────────────────────────────
 function Section({ label }) {
@@ -86,6 +87,7 @@ function ActionRow({ icon: Icon, title, subtitle, label, onClick, danger }) {
 
 // ─── Diagnostický panel ───────────────────────────────────────────────────────
 function DiagnosticsPanel({ adminSettings, tournaments, active, appVersion }) {
+  const t = useT();
   const storageUsed = (() => {
     try {
       let total = 0;
@@ -97,20 +99,20 @@ function DiagnosticsPanel({ adminSettings, tournaments, active, appVersion }) {
   })();
 
   const rows = [
-    ['Verzia app',        appVersion || '—'],
-    ['Turnaje v archíve', `${tournaments?.length ?? 0}`],
-    ['Aktívna hra',       active ? `${active.players.length} hráčov, kolo ${active.currentRound + 1}` : 'žiadna'],
-    ['localStorage',      storageUsed],
-    ['Debug mód',         adminSettings.debugMode ? 'zapnutý' : 'vypnutý'],
-    ['Custom room name',  adminSettings.roomName || '(predvolené)'],
-    ['Min. zápis override', adminSettings.minWriteOffOverride ? `${adminSettings.minWriteOffOverride} b.` : 'vypnutý'],
+    [t('admin.diag.version'),     appVersion || '—'],
+    [t('admin.diag.tournaments'), `${tournaments?.length ?? 0}`],
+    [t('admin.diag.active'),      active ? t('admin.diag.activeVal', { n: active.players.length, round: active.currentRound + 1 }) : t('admin.diag.none')],
+    ['localStorage',              storageUsed],
+    [t('admin.diag.debug'),       adminSettings.debugMode ? t('admin.diag.on') : t('admin.diag.off')],
+    [t('admin.diag.room'),        adminSettings.roomName || t('admin.diag.roomDefault')],
+    [t('admin.diag.minwo'),       adminSettings.minWriteOffOverride ? t('admin.diag.minwoVal', { n: adminSettings.minWriteOffOverride }) : t('admin.diag.off')],
   ];
 
   return (
     <div className="ks-card rounded-sm overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2 border-b ks-border-sub ks-muted text-xs ks-mono">
         <BarChart2 size={13} />
-        DIAGNOSTIKA
+        {t('admin.diag')}
       </div>
       <div className="divide-y ks-border-sub">
         {rows.map(([label, val]) => (
@@ -126,6 +128,7 @@ function DiagnosticsPanel({ adminSettings, tournaments, active, appVersion }) {
 
 // ─── AdminScreen ──────────────────────────────────────────────────────────────
 export function AdminScreen({ onBack, adminSettings, onAdminChange, tournaments, active, appVersion, onSimulateTurn, onExportState, onCreateRoom }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   const update = useCallback((key, val) => {
@@ -140,68 +143,68 @@ export function AdminScreen({ onBack, adminSettings, onAdminChange, tournaments,
 
   return (
     <div className="min-h-screen ks-fade pb-8">
-      <Header title="Admin nastavenia" onBack={onBack} />
+      <Header title={t('admin.title')} onBack={onBack} />
 
       {/* Warning badge */}
       <div className="mx-4 mt-3 mb-1 flex items-center gap-2 px-3 py-2 rounded-sm border border-amber-700/40 bg-amber-950/20">
         <Shield size={14} className="ks-gold flex-shrink-0" />
-        <span className="ks-muted text-xs">Interné nastavenia — zmeny ovplyvňujú správanie aplikácie</span>
+        <span className="ks-muted text-xs">{t('admin.warning')}</span>
       </div>
 
       <div className="p-4 max-w-2xl mx-auto space-y-3">
 
         {/* ONLINE */}
-        <Section label="ONLINE MIESTNOSŤ" />
+        <Section label={t('admin.online.section')} />
         <InputRow
           icon={Wifi}
-          title="Vlastný kód miestnosti"
-          subtitle="Zadaj vlastný kód miestnosti (napr. RUBIKON) a stlač VYTVORIŤ — miestnosť sa vytvorí okamžite s týmto kódom, aktuálnym skinom a pravidlami."
+          title={t('admin.room.title')}
+          subtitle={t('admin.room.sub')}
           value={adminSettings.roomName || ''}
           onChange={(v) => update('roomName', v)}
-          placeholder="napr. Obývačka, Tablet Marcel..."
+          placeholder={t('admin.room.placeholder')}
           maxLength={24}
-          actionLabel="VYTVORIŤ"
+          actionLabel={t('admin.room.create')}
           onAction={onCreateRoom}
         />
 
         {/* DEBUG */}
-        <Section label="DEBUG A TESTOVANIE" />
+        <Section label={t('admin.debug.section')} />
         <ToggleRow
           icon={Bug}
-          title="Debug mód"
-          subtitle="Zobrazí overlay s interným stavom hry (currentPlayer, currentRound, pendingDecision, winner)."
+          title={t('admin.debug.title')}
+          subtitle={t('admin.debug.sub')}
           enabled={!!adminSettings.debugMode}
           onToggle={() => update('debugMode', !adminSettings.debugMode)}
         />
         <ActionRow
           icon={Zap}
-          title="Simulovať ťah"
-          subtitle="Automaticky zapíše náhodné skóre (násobok 50) pre aktuálneho hráča. Len pri aktívnej hre."
-          label="Simuluj"
+          title={t('admin.simulate.title')}
+          subtitle={t('admin.simulate.sub')}
+          label={t('admin.simulate.btn')}
           onClick={onSimulateTurn}
         />
         <ActionRow
           icon={Copy}
-          title="Export stavu do schránky"
-          subtitle="Skopíruje celý stav aplikácie (tournaments, active, adminSettings) ako JSON."
-          label={copied ? '✓ Skopírované' : 'Kopírovať'}
+          title={t('admin.export.title')}
+          subtitle={t('admin.export.sub')}
+          label={copied ? t('admin.export.copied') : t('admin.export.btn')}
           onClick={handleExport}
         />
 
         {/* GAMEPLAY OVERRIDE */}
-        <Section label="OVERRIDE HERNÝCH HODNÔT" />
+        <Section label={t('admin.override.section')} />
         <ToggleRow
           icon={Wrench}
-          title="Override min. zápis"
-          subtitle="Ak zapnuté, prepisuje pravidlo minWriteOff pre všetky turnaje v tejto session."
+          title={t('admin.minwo.title')}
+          subtitle={t('admin.minwo.sub')}
           enabled={!!adminSettings.minWriteOffOverride}
           onToggle={() => update('minWriteOffOverride', adminSettings.minWriteOffOverride ? null : 50)}
         />
         {adminSettings.minWriteOffOverride != null && (
           <NumberRow
             icon={Wrench}
-            title="Hodnota min. zápisu"
-            subtitle="Aktuálna override hodnota (predvolená v pravidlách je 300 b.)"
+            title={t('admin.minwoValue.title')}
+            subtitle={t('admin.minwoValue.sub')}
             value={adminSettings.minWriteOffOverride || 50}
             onChange={(v) => update('minWriteOffOverride', v)}
             min={50}
@@ -211,14 +214,14 @@ export function AdminScreen({ onBack, adminSettings, onAdminChange, tournaments,
         )}
         <ToggleRow
           icon={Terminal}
-          title="Verbose Firebase logy"
-          subtitle="Zapne podrobné logy Firebase operácií do konzoly prehliadača."
+          title={t('admin.verbose.title')}
+          subtitle={t('admin.verbose.sub')}
           enabled={!!adminSettings.verboseFirebase}
           onToggle={() => update('verboseFirebase', !adminSettings.verboseFirebase)}
         />
 
         {/* DIAGNOSTICS */}
-        <Section label="SYSTÉM" />
+        <Section label={t('admin.system.section')} />
         <DiagnosticsPanel
           adminSettings={adminSettings}
           tournaments={tournaments}
@@ -227,9 +230,9 @@ export function AdminScreen({ onBack, adminSettings, onAdminChange, tournaments,
         />
         <ActionRow
           icon={RefreshCw}
-          title="Resetovať admin nastavenia"
-          subtitle="Vráti všetky admin nastavenia na predvolené hodnoty. Dáta turnajov ostanú nedotknuté."
-          label="Reset"
+          title={t('admin.reset.title')}
+          subtitle={t('admin.reset.sub')}
+          label={t('rules.reset')}
           onClick={() => onAdminChange(DEFAULT_ADMIN_SETTINGS)}
           danger
         />
@@ -242,6 +245,7 @@ export function AdminScreen({ onBack, adminSettings, onAdminChange, tournaments,
 const ADMIN_PIN = '58290347';
 
 export function AdminPinDialog({ onSuccess, onCancel }) {
+  const t = useT();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const dialogRef = useRef(null);
@@ -259,13 +263,13 @@ export function AdminPinDialog({ onSuccess, onCancel }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-6">
-      <div ref={dialogRef} className="ks-card border ks-border-sub rounded-sm w-full max-w-xs p-6 space-y-4">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="ks-admin-pin-title" className="ks-card border ks-border-sub rounded-sm w-full max-w-xs p-6 space-y-4">
         <div className="flex items-center gap-2 mb-1">
           <Shield size={18} className="ks-gold" />
-          <h3 className="ks-display ks-gold text-xl font-semibold">Admin prístup</h3>
+          <h3 id="ks-admin-pin-title" className="ks-display ks-gold text-xl font-semibold">{t('admin.pin.title')}</h3>
         </div>
         <p className="ks-muted text-xs leading-relaxed">
-          Zadaj prístupový kód pre admin nastavenia.
+          {t('admin.pin.desc')}
         </p>
         <input
           type="password"
@@ -277,15 +281,15 @@ export function AdminPinDialog({ onSuccess, onCancel }) {
           placeholder="••••••••"
           className={`w-full ks-card px-3 py-3 rounded-sm bg-transparent border outline-none ks-mono text-center text-xl tracking-[0.4em] transition-colors ${error ? 'border-red-500 text-red-400' : 'ks-border-sub ks-cream'}`}
         />
-        {error && <p className="text-red-400 text-xs text-center">Nesprávny kód</p>}
+        {error && <p className="text-red-400 text-xs text-center">{t('admin.pin.wrong')}</p>}
         <div className="flex gap-3">
           <button onClick={onCancel}
             className="flex-1 py-2.5 border ks-border-sub rounded-sm ks-muted text-sm ks-press">
-            Zrušiť
+            {t('cancel')}
           </button>
           <button onClick={handleSubmit}
             className="flex-1 py-2.5 ks-gold-bg rounded-sm ks-mono text-sm font-bold ks-press">
-            Potvrdiť
+            {t('confirm')}
           </button>
         </div>
       </div>
