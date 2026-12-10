@@ -7,8 +7,8 @@ android {
         applicationId "sk.bucala.kockysveta"
         minSdk       rootProject.ext.minSdkVersion
         targetSdk    rootProject.ext.targetSdkVersion
-        versionCode  16
-        versionName  "1.7.5"
+        versionCode  17
+        versionName  "1.7.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resValue "string", "custom_url_scheme", applicationId
     }
@@ -19,6 +19,9 @@ android {
     def releaseKeyPass = signingValue("KEY_PASS")
 
     def hasReleaseSigning = file(releaseKeystorePath).isFile() && releaseKeystorePass && releaseKeyAlias && releaseKeyPass
+    // Len na lokálne skúšanie: -PallowDebugSignedRelease=true alebo riadok
+    // allowDebugSignedRelease=true v ~/.gradle/gradle.properties.
+    def allowDebugSignedRelease = (project.findProperty("allowDebugSignedRelease") ?: "false").toString() == "true"
 
     signingConfigs {
         if (hasReleaseSigning) {
@@ -39,8 +42,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
-            } else {
-                // Fallback na debug kľúč pre lokálne buildy, ak chýbajú podpisové údaje
+            } else if (allowDebugSignedRelease) {
                 signingConfig signingConfigs.debug
             }
         }
@@ -48,9 +50,14 @@ android {
 
     gradle.taskGraph.whenReady { graph ->
         if (graph.allTasks.any { it.project == project && it.name.toLowerCase().contains("release") }) {
+            // Release bez podpisových údajov zlyhá – nikdy potichu nepoužije debug kľúč
+            // (taký APK sa nedá aktualizovať ostrou verziou a Google Play ho odmietne).
+            if (!hasReleaseSigning && !allowDebugSignedRelease) {
+                throw new GradleException("Release signing credentials (KEYSTORE_PATH, KEYSTORE_PASS, KEY_ALIAS, KEY_PASS) not found. " +
+                    "For a local test only, pass -PallowDebugSignedRelease=true or set it in ~/.gradle/gradle.properties.")
+            }
             if (!hasReleaseSigning) {
-                logger.warn("Release signing credentials (KEYSTORE_PATH, KEYSTORE_PASS, KEY_ALIAS, KEY_PASS) not found. " +
-                    "Release build is signed with the DEBUG key. Do not distribute to production!")
+                logger.warn("allowDebugSignedRelease=true: release is signed with the DEBUG key. Do not distribute it.")
             }
         }
     }

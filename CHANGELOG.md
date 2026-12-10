@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.6] — 2026-12-10 — Angličtina všade, podpis release, Späť a TV (krížový audit)
+
+### Opravené (Fixed)
+
+- **Release build** bez podpisových údajov opäť zlyhá namiesto tichého podpisu debug kľúčom (taký APK sa nedá aktualizovať ostrou verziou a Google Play ho odmietne). Lokálny test: `-PallowDebugSignedRelease=true` alebo riadok v `~/.gradle/gradle.properties`. `android/gradlew` je spustiteľný; `npm run sync:release` na Windows volá `gradlew.bat`.
+- **Späť z Online** sa vráti tam, odkiaľ si prišiel (menu, Nastavenia alebo Admin), nie vždy do menu.
+- **Späť pri označenom „Vrátiť posledný zápis“ alebo „6 rovnakých“** iba zruší označenie a neopustí hru.
+- **TV ovládač**: po Zapísať a Vrátiť sa fokus vráti na tlačidlá hodnôt namiesto začiatku stránky.
+- **Svetlé skiny**: tlačidlo 6 rovnakých má farby skinu (predtým tmavé, slabý kontrast); tlmený text na Pergamene má kontrast 5,4 : 1 (predtým 4,0 : 1).
+- Texty pravidiel r14 (výnimka v koncovke), r17 (anglický opis „Hod sa neuznáva“) a r18 (potvrdenie skupinou v koncovke) zodpovedajú tomu, čo hra robí.
+
+### Zmenené (Changed)
+
+- **Angličtina** na všetkých obrazovkách: herná obrazovka, potvrdzovacie dialógy, Online, Sken, Admin, Ochrana súkromia, režimy zobrazenia, skiny a ciele; čísla sa formátujú podľa jazyka.
+- README (nasadenie cez Vercel, Node 22, verzie 1.7.4–1.7.6, testy), plán migrácie a návod na podpis aktualizované.
+
+---
+
 ## [1.7.5] — 2026-10-26 — 6 rovnakých cez „Práve pripisuješ“
 
 ### Zmenené (Changed)

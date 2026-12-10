@@ -2,17 +2,19 @@ import React, { useState, useRef } from 'react';
 import { Play, Target, Plus, X, UserPlus, Check, Pencil } from 'lucide-react';
 import { GoldButton, Ornament, Header } from '../components/ui.jsx';
 import { TARGET_OPTIONS, MIN_TARGET } from '../constants/game.js';
-import { useT } from '../lib/i18n.js';
+import { useT, useLang, numberLocale } from '../lib/i18n.js';
 import { showConfirm } from '../components/Dialogs.jsx';
 
 export function NewTournament({ onBack, onStart, knownPlayers = [], onKnownPlayersChange, defaultTarget = 10000 }) {
   const t = useT();
+  const lang = useLang();
+  const fmtNum = (n) => n.toLocaleString(numberLocale(lang));
   const [count, setCount] = useState(3);
   // Predvolený cieľ z pravidla r15; iná hodnota než 5 000/10 000 sa ponúkne ako vlastný cieľ.
   const initialTarget = Number(defaultTarget) > 0 ? Math.max(MIN_TARGET, Math.round(Number(defaultTarget))) : 10000;
   const targetOptions = TARGET_OPTIONS.some(o => o.value === initialTarget)
     ? TARGET_OPTIONS
-    : [...TARGET_OPTIONS, { value: initialTarget, label: 'Vlastný cieľ', sub: `do ${initialTarget.toLocaleString('sk-SK')} bodov` }];
+    : [...TARGET_OPTIONS, { value: initialTarget, label: 'Vlastný cieľ', labelKey: 'newt.target.custom' }];
   const [target, setTarget] = useState(initialTarget);
   const [selected, setSelected] = useState([]); // ordered list of selected names
   const [newName, setNewName] = useState('');
@@ -53,14 +55,14 @@ export function NewTournament({ onBack, onStart, knownPlayers = [], onKnownPlaye
   };
 
   const removeKnown = async (name) => {
-    if (!(await showConfirm(`„${name}“ sa odstráni zo zoznamu hráčov.`, { title: 'Odstrániť hráča?', confirmLabel: 'Odstrániť', danger: true }))) return;
+    if (!(await showConfirm(t('newt.removePlayer.msg', { name }), { title: t('newt.removePlayer.title'), confirmLabel: t('remove'), danger: true }))) return;
     onKnownPlayersChange?.(knownPlayers.filter(n => n !== name));
     setSelected(prev => prev.filter(n => n !== name));
   };
 
   function handleStart() {
     const playerNames = Array.from({ length: count }, (_, i) =>
-      selected[i]?.trim() || `Hráč ${i + 1}`
+      selected[i]?.trim() || t('game.playerN', { n: i + 1 })
     );
     onStart(playerNames, target);
   }
@@ -77,8 +79,8 @@ export function NewTournament({ onBack, onStart, knownPlayers = [], onKnownPlaye
             {targetOptions.map(opt => (
               <button key={opt.value} onClick={() => setTarget(opt.value)}
                 className={`ks-press py-3 px-3 rounded-sm text-left ${target === opt.value ? 'ks-gold-bg' : 'ks-card ks-cream'}`}>
-                <div className="ks-display text-2xl font-semibold leading-tight">{opt.value.toLocaleString('sk-SK')}</div>
-                <div className={`text-xs ${target === opt.value ? 'opacity-80' : 'ks-muted'}`}>{opt.label}</div>
+                <div className="ks-display text-2xl font-semibold leading-tight">{fmtNum(opt.value)}</div>
+                <div className={`text-xs ${target === opt.value ? 'opacity-80' : 'ks-muted'}`}>{opt.labelKey ? t(opt.labelKey) : opt.label}</div>
               </button>
             ))}
           </div>

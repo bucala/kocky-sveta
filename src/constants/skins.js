@@ -54,7 +54,7 @@ export const SKIN_PRESETS = {
   parchment: {
       id:'parchment', name:'Pergamen',
       bg:'linear-gradient(180deg,#f3ead7 0%,#eadfcb 100%)',
-      vars: { '--ks-bg-main':'#f7f0e0','--ks-bg-soft':'rgba(255,252,246,0.98)','--ks-bg-soft-2':'rgba(251,245,235,1.0)','--ks-card-sub':'rgba(244,236,223,0.98)','--ks-border':'rgba(174,140,88,0.34)','--ks-border-strong':'rgba(160,120,60,0.72)','--ks-text':'#6b5235','--ks-text-muted':'#8e7150','--ks-accent':'#7a4f1f','--ks-accent-2':'#d8b684','--ks-button-text':'#f9f2e6','--ks-danger':'#8f3a3a','--ks-sticky-bg':'rgba(247,240,224,0.97)','--ks-sticky-bg2':'rgba(241,233,216,0.98)' }
+      vars: { '--ks-bg-main':'#f7f0e0','--ks-bg-soft':'rgba(255,252,246,0.98)','--ks-bg-soft-2':'rgba(251,245,235,1.0)','--ks-card-sub':'rgba(244,236,223,0.98)','--ks-border':'rgba(174,140,88,0.34)','--ks-border-strong':'rgba(160,120,60,0.72)','--ks-text':'#6b5235','--ks-text-muted':'#7a5d3c','--ks-accent':'#7a4f1f','--ks-accent-2':'#d8b684','--ks-button-text':'#f9f2e6','--ks-danger':'#8f3a3a','--ks-sticky-bg':'rgba(247,240,224,0.97)','--ks-sticky-bg2':'rgba(241,233,216,0.98)' }
   },
   walnut: {
     id:'walnut', name:'Orech',
@@ -142,6 +142,26 @@ export const SKIN_PRESETS = {
     },
   },
 };
+
+// Anglické názvy skinov – len na zobrazenie, podľa id (id ani `name` sa nemenia).
+const SKIN_NAMES_EN = {
+  classic: 'Classic',
+  forest: 'Forest',
+  royal: 'Royal',
+  parchment: 'Parchment',
+  walnut: 'Walnut',
+  rosered: 'Rose Red',
+  ruby: 'Ruby',
+  blackwhite: 'Black & White',
+  whiteblack: 'White & Black',
+  brawlstars: 'Arena',
+  brawlblue: 'Arena Blue',
+  harrypotter: 'Magic Parchment',
+};
+
+export function skinName(skin, lang) {
+  return (lang === 'en' && SKIN_NAMES_EN[skin?.id]) || skin?.name;
+}
 
 
 export function skinVarsCss(selectedSkin, selectedFont) {

@@ -2,8 +2,11 @@
 import { Crown } from 'lucide-react';
 import { PLAYER_COLORS, playerTextColor } from '../lib/extensions.js';
 import { CurrentPlayerBadge } from './CurrentPlayerBadge.jsx';
+import { useT, useLang, numberLocale } from '../lib/i18n.js';
 
 export function ProgressChart({ tournament, totals, target, highlightPlayer = -1, fullscreen = false, hideLegend = false }) {
+  const t = useT();
+  const locale = numberLocale(useLang());
   if (!tournament || !Array.isArray(tournament.players) || !Array.isArray(tournament.rounds)) return null;
   const { players, rounds } = tournament;
   const [tooltip, setTooltip] = useState(null);
@@ -93,7 +96,7 @@ export function ProgressChart({ tournament, totals, target, highlightPlayer = -1
                 </div>
                 {isCurrent && <CurrentPlayerBadge />}
                 <div className={`ks-display font-bold shrink-0 ${p.total<0?'ks-text-accent':'ks-gold'} ${fullscreen ? 'text-xl sm:text-3xl' : 'text-sm'}`}>
-                  {p.total.toLocaleString('sk-SK')}
+                  {p.total.toLocaleString(locale)}
                 </div>
               </div>
             );
@@ -101,7 +104,7 @@ export function ProgressChart({ tournament, totals, target, highlightPlayer = -1
         </div>
       )}
       <div className={`ks-card rounded-sm ${fullscreen ? 'p-4 sm:p-6 ks-border-accent border-2' : 'p-3'}`}>
-        <div data-keyboard-scroll={needsScroll ? '' : undefined} tabIndex={needsScroll ? 0 : undefined} role={needsScroll ? 'region' : undefined} aria-label={needsScroll ? 'Priebeh kôl — posúvaj vľavo a vpravo' : undefined} className={needsScroll ? 'overflow-x-auto ks-scroll' : undefined}>
+        <div data-keyboard-scroll={needsScroll ? '' : undefined} tabIndex={needsScroll ? 0 : undefined} role={needsScroll ? 'region' : undefined} aria-label={needsScroll ? t('chart.scroll') : undefined} className={needsScroll ? 'overflow-x-auto ks-scroll' : undefined}>
         <svg viewBox={`0 0 ${W} ${H}`} style={{width: needsScroll ? W : '100%', minWidth: needsScroll ? W : undefined, height:chartCssHeight,overflow:'visible'}}
           onMouseMove={handleMouseMove} onMouseLeave={()=>setTooltip(null)}>
           {yTicks.map(v=>(
@@ -113,10 +116,10 @@ export function ProgressChart({ tournament, totals, target, highlightPlayer = -1
           {data.map((d,i)=>(
             <text key={i} x={px(i)} y={MT+gH+16} textAnchor="middle" fontSize={axisFont} fill="var(--ks-text-muted)">{d.kolo}</text>
           ))}
-          <text x={ML+gW/2} y={H-2} textAnchor="middle" fontSize={axisFont} fill="var(--ks-text-muted)">Kolo</text>
+          <text x={ML+gW/2} y={H-2} textAnchor="middle" fontSize={axisFont} fill="var(--ks-text-muted)">{t('chart.round')}</text>
           {yMin<0&&yMax>0&&<line x1={ML} x2={ML+gW} y1={py(0)} y2={py(0)} stroke="rgba(201,168,92,0.2)"/>}
           <line x1={ML} x2={ML+gW} y1={py(target)} y2={py(target)} stroke="var(--ks-accent)" strokeDasharray="4 4" strokeWidth={strokeW*0.75}/>
-          <text x={ML+gW-4} y={py(target)-5} textAnchor="end" fontSize={axisFont} fill="var(--ks-accent)">Cieľ {target.toLocaleString('sk-SK')}</text>
+          <text x={ML+gW-4} y={py(target)-5} textAnchor="end" fontSize={axisFont} fill="var(--ks-accent)">{t('chart.target', { target: target.toLocaleString(locale) })}</text>
           {playerDrawOrder.map((i)=>{
             const pts=data.map((d,j)=>`${px(j)},${py(d[`p${i}`])}`).join(' ');
             const isCurrent = i === highlightPlayer;
@@ -167,13 +170,13 @@ export function ProgressChart({ tournament, totals, target, highlightPlayer = -1
           const sorted=players.map((name,i)=>({name,val:d[`p${i}`],color:PLAYER_COLORS[i%PLAYER_COLORS.length]})).sort((a,b)=>b.val-a.val);
           return (
             <div className={`ks-card rounded-sm mt-2 ${fullscreen ? 'p-4' : 'p-2.5'}`} style={{background:'var(--ks-chart-tooltip-bg, #14100c)',maxWidth: fullscreen ? 320 : 200}}>
-              <div className={`ks-mono ks-gold mb-1.5 ${fullscreen ? 'text-base' : 'text-xs'}`}>KOLO {d.kolo}</div>
+              <div className={`ks-mono ks-gold mb-1.5 ${fullscreen ? 'text-base' : 'text-xs'}`}>{t('chart.roundCaps', { n: d.kolo })}</div>
               <div className="space-y-0.5">
                 {sorted.map((e,i)=>(
                   <div key={i} className={`flex items-center gap-2 ks-body ${fullscreen ? 'text-base' : 'text-xs'}`}>
                     <span style={{width: fullscreen ? 16 : 10, height: fullscreen ? 3 : 2, background:e.color, display:'inline-block'}}/>
                     <span className="ks-cream flex-1">{e.name}</span>
-                    <span className="ks-display ks-gold font-semibold">{e.val.toLocaleString('sk-SK')}</span>
+                    <span className="ks-display ks-gold font-semibold">{e.val.toLocaleString(locale)}</span>
                   </div>
                 ))}
               </div>
@@ -181,7 +184,7 @@ export function ProgressChart({ tournament, totals, target, highlightPlayer = -1
           );
         })()}
       </div>
-      {data.length<=1&&<div className="ks-muted text-xs italic text-center">Graf sa naplní po prvom kole.</div>}
+      {data.length<=1&&<div className="ks-muted text-xs italic text-center">{t('chart.empty')}</div>}
     </div>
   );
 }

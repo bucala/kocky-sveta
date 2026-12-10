@@ -46,9 +46,8 @@ if (existsSync(resolve(root, 'scripts/apply-android-fixes.js'))) {
 
 // ── 4. Optional APK build ────────────────────────────────────────────────
 if (buildApk || buildRelease) {
-  const gradleCmd = buildRelease
-    ? './gradlew assembleRelease'
-    : './gradlew assembleDebug';
+  const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
+  const gradleCmd = `${gradlew} ${buildRelease ? 'assembleRelease' : 'assembleDebug'}`;
 
   const androidDir = resolve(root, 'android');
   run(gradleCmd, androidDir);
@@ -61,8 +60,9 @@ if (buildApk || buildRelease) {
   console.log(`\n✓ APK hotové: ${apkPath}`);
 
   if (buildRelease) {
-    console.log('\n⚠  Release APK nie je podpísaný kľúčom ak nemáš nastavený keystore.');
-    console.log('   Nastav v android/app/build.gradle sekciu signingConfigs.');
+    console.log('\nℹ  Release sa podpisuje kľúčom z KEYSTORE_PATH, KEYSTORE_PASS, KEY_ALIAS a KEY_PASS');
+    console.log('   (premenné prostredia alebo ~/.gradle/gradle.properties). Bez nich build zlyhá;');
+    console.log('   len na lokálny test pridaj allowDebugSignedRelease=true. Pozri docs/android-signing.md.');
   }
 } else {
   console.log('\n✓ Sync hotový. APK nevytvárané (použi --apk alebo --release pre build).');

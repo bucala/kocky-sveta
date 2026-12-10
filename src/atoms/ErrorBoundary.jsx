@@ -1,4 +1,5 @@
 import React from 'react';
+import { translate } from '../lib/i18n.js';
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -16,6 +17,9 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.error) {
+      // Mimo LangContext: jazyk berieme z <html lang>, ktorý nastavuje App.
+      const lang = document.documentElement.lang === 'en' ? 'en' : 'sk';
+      const t = (key) => translate(lang, key);
       return (
         <div style={{
           minHeight: '100dvh', display: 'flex', flexDirection: 'column',
@@ -24,10 +28,10 @@ export class ErrorBoundary extends React.Component {
         }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🎲</div>
           <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 8, color: '#d4b86a' }}>
-            Nastala neočakávaná chyba
+            {t('error.title')}
           </div>
           <div style={{ fontSize: 13, color: '#a89679', marginBottom: 24, maxWidth: 320 }}>
-            {this.state.error?.message || 'Neznáma chyba'}
+            {this.state.error?.message || t('error.unknown')}
           </div>
           <button
             onClick={() => window.location.reload()}
@@ -36,7 +40,7 @@ export class ErrorBoundary extends React.Component {
               background: '#d4b86a', color: '#1a1410', fontWeight: 700, fontSize: 14,
             }}
           >
-            Znova načítať
+            {t('error.reload')}
           </button>
         </div>
       );

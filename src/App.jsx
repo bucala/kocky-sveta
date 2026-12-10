@@ -36,7 +36,7 @@ import { computeWinners, computePlayerTotals as computeTotals } from './lib/tour
 
 import { sounds } from './lib/sounds.js';
 import { DEFAULT_EXTENSIONS, hapticFeedback, MILESTONE_VALUES, PLAYER_COLORS } from './lib/extensions.js';
-import { LangContext, useT, useLang, numberLocale } from './lib/i18n.js';
+import { LangContext, useT, useLang, numberLocale, translate } from './lib/i18n.js';
 import { Confetti } from './components/Confetti.jsx';
 import { BrawlBackground } from './components/BrawlBackground.jsx';
 import { version as APP_VERSION } from '../package.json';
@@ -233,6 +233,7 @@ export default function App() {
   const [viewingTournament, setViewingTournament] = useState(null);
   const [archiveReturnTo, setArchiveReturnTo] = useState('menu');
   const [scanReturnTo, setScanReturnTo] = useState('archive');
+  const [onlineReturnTo, setOnlineReturnTo] = useState('menu');
   const [loaded, setLoaded] = useState(false);
   const [selectedSkin, setSelectedSkin] = useState('classic');
   const [selectedFont, setSelectedFont] = useState('default');
@@ -245,6 +246,8 @@ export default function App() {
   const [knownPlayers, setKnownPlayers] = useState(['Marcel', 'Robo', 'Tomáš', 'Jiří', 'Olino', 'Viki', 'Dedko', 'Jarka']);
   const [extensions, setExtensions] = useState(DEFAULT_EXTENSIONS);
   const [lang, setLang] = useState('sk');
+  // App poskytuje LangContext, preto useT() tu nefunguje – prekladá priamo podľa stavu.
+  const t = (key, vars) => translate(lang, key, vars);
 
   const [scoreDisplayMode, setScoreDisplayMode] = useState('delta');
   const [tournamentViewMode, setTournamentViewMode] = useState('basic');
@@ -307,6 +310,9 @@ export default function App() {
       case 'scan':
         setView(scanReturnTo);
         return;
+      case 'online':
+        setView(onlineReturnTo);
+        return;
       case 'archiveDetail':
         setView('archive');
         return;
@@ -314,7 +320,7 @@ export default function App() {
         if (Capacitor.isNativePlatform()) CapacitorApp.exitApp();
         return;
       default:
-        // newTournament, tournament, rules, online, playerStats
+        // newTournament, tournament, rules, playerStats
         setView('menu');
     }
   }, true);
@@ -416,7 +422,7 @@ export default function App() {
       try { const kp = await window.storage.get('knownPlayers'); if (kp?.value) { const parsed = JSON.parse(kp.value); if (Array.isArray(parsed) && parsed.length > 0) setKnownPlayers(parsed); } } catch {}
       try { const ex = await window.storage.get('extensions'); if (ex?.value) setExtensions(prev => ({ ...prev, ...JSON.parse(ex.value) })); } catch {}
       try { const lg = await window.storage.get('lang'); if (lg?.value) setLang(JSON.parse(lg.value)); } catch {}
-      try { const t = await window.storage.get('tournaments'); if (t?.value) setTournaments(JSON.parse(t.value)); } catch {}
+      try { const tr = await window.storage.get('tournaments'); if (tr?.value) setTournaments(JSON.parse(tr.value)); } catch {}
       try { const a = await window.storage.get('active');      if (a?.value) setActive(JSON.parse(a.value)); }       catch {}
       try { const as = await window.storage.get('adminSettings'); if (as?.value) setAdminSettings(JSON.parse(as.value)); } catch {}
       setLoaded(true);
@@ -832,7 +838,7 @@ export default function App() {
   }, []);
 
   const handleSimulateTurn = useCallback(() => {
-    if (!active) { showAlert('Žiadna aktívna hra.'); return; }
+    if (!active) { showAlert(t('app.noActiveGame')); return; }
     const randomScore = (Math.floor(Math.random() * 20) + 1) * 50;
     handleUpdateActive(prev => {
       if (!prev) return prev;
@@ -849,7 +855,7 @@ export default function App() {
         currentRound: prev.currentRound + (roundEnded ? 1 : 0),
       };
     });
-  }, [active, handleUpdateActive]);
+  }, [active, handleUpdateActive, lang]);
 
   const handleExportState = useCallback(() => {
     const state = { tournaments, active, adminSettings };
@@ -858,7 +864,7 @@ export default function App() {
 
   const handleAdminCreateRoom = useCallback(async () => {
     const customId = adminSettings.roomName?.toUpperCase().trim();
-    if (!customId) { showAlert('Zadaj názov miestnosti.'); return; }
+    if (!customId) { showAlert(t('app.roomNameRequired')); return; }
     try {
       const [{ getAuth, signInAnonymously }, { createRoom }] = await Promise.all([
         import('firebase/auth'),
@@ -878,11 +884,12 @@ export default function App() {
       setOnlineRoomId(rid);
       setOnlineUid(uid);
       setOnlineStatus('connected');
+      setOnlineReturnTo('admin');
       setView('online');
     } catch (e) {
-      showAlert(`Miestnosť sa nepodarilo vytvoriť.\n\n${e?.message || e}`);
+      showAlert(`${t('online.createFailed')}\n\n${e?.message || e}`);
     }
-  }, [adminSettings.roomName, rules, selectedSkin, setOnlineRoomId, setOnlineUid, setOnlineStatus]);
+  }, [adminSettings.roomName, rules, selectedSkin, setOnlineRoomId, setOnlineUid, setOnlineStatus, lang]);
 
 function startTournament(players, targetScore) {
     sounds.playStart();
@@ -922,10 +929,10 @@ function startTournament(players, targetScore) {
     });
 
     if (!validation.valid) {
-      const msg = 'Turnaj sa nedá uzavrieť, výsledok nesedí:\n\n' +
+      const msg = t('app.finish.invalid') + '\n\n' +
         validation.errors.join('\n') +
-        '\n\nDôvod: ' + validation.reason;
-      showAlert(msg, { title: 'Turnaj nie je uzavretý' });
+        '\n\n' + t('app.finish.reason') + validation.reason;
+      showAlert(msg, { title: t('app.finish.invalidTitle') });
       console.error('[finishTournament] Validation failed:', validation);
       return;
     }
@@ -937,11 +944,11 @@ function startTournament(players, targetScore) {
     const match = declaredWinners.length === computedWinners.length
       && declaredWinners.every((v, i) => v === computedWinners[i]);
     if (!match) {
-      const msg = 'Diskrepancia v určení víťaza:\n\n' +
-        `Hra deklaruje víťazov: ${declaredWinners.map(i => active.players[i]).join(', ')}\n` +
-        `Validácia podľa súčtov: ${computedWinners.map(i => active.players[i]).join(', ')}\n\n` +
-        'Turnaj sa neuzavrie. Skontroluj zápisy, prípadne ich oprav cez Vrátiť posledný zápis.';
-      showAlert(msg, { title: 'Nezhoda vo víťazovi' });
+      const msg = t('app.finish.mismatch') + '\n\n' +
+        t('app.finish.declared', { names: declaredWinners.map(i => active.players[i]).join(', ') }) + '\n' +
+        t('app.finish.computed', { names: computedWinners.map(i => active.players[i]).join(', ') }) + '\n\n' +
+        t('app.finish.mismatchHint');
+      showAlert(msg, { title: t('app.finish.mismatchTitle') });
       console.error('[finishTournament] Winner mismatch:', { declaredWinners, computedWinners, totals: validation.totals });
       return;
     }
@@ -963,7 +970,7 @@ function startTournament(players, targetScore) {
 
   async function abortTournament() {
     if (!active) return;
-    if (!(await showConfirm('Rozohraný turnaj sa uloží do archívu ako nedokončený.', { title: 'Zrušiť turnaj?', confirmLabel: 'Zrušiť turnaj', cancelLabel: 'Hrať ďalej', danger: true }))) return;
+    if (!(await showConfirm(t('app.abort.msg'), { title: t('app.abort.title'), confirmLabel: t('app.abort.confirm'), cancelLabel: t('app.abort.cancel'), danger: true }))) return;
     setTournaments(prev => [{ ...active, status: 'aborted', finishedAt: new Date().toISOString() }, ...prev]);
     setActive(null);
     syncActiveNow(null);
@@ -971,7 +978,7 @@ function startTournament(players, targetScore) {
   }
 
   function updateTournamentInArchive(id, patch) {
-    setTournaments(prev => prev.map(t => t.id === id ? { ...t, ...patch } : t));
+    setTournaments(prev => prev.map(tour => tour.id === id ? { ...tour, ...patch } : tour));
     if (viewingTournament?.id === id) {
       setViewingTournament(prev => ({ ...prev, ...patch }));
     }
@@ -979,54 +986,54 @@ function startTournament(players, targetScore) {
 
   async function exportToExcel() {
     if (tournaments.length === 0) {
-      showAlert('Archív je prázdny, nie je čo exportovať.');
+      showAlert(t('app.export.empty'));
       return;
     }
     const XLSX = (await import('xlsx')).default || await import('xlsx');
 
-    function getWinnerNames(t) {
-      if (t.winner === null || t.winner === undefined) return [];
-      const arr = Array.isArray(t.winner) ? t.winner : [t.winner];
-      return arr.map(i => t.players[i]);
+    function getWinnerNames(tour) {
+      if (tour.winner === null || tour.winner === undefined) return [];
+      const arr = Array.isArray(tour.winner) ? tour.winner : [tour.winner];
+      return arr.map(i => tour.players[i]);
     }
-    function winnerDisplay(t) {
-      const names = getWinnerNames(t);
+    function winnerDisplay(tour) {
+      const names = getWinnerNames(tour);
       if (names.length === 0) return '—';
       if (names.length === 1) return names[0];
       return `Remíza: ${names.join(', ')}`;
     }
 
     const wb = XLSX.utils.book_new();
-    const summaryRows = tournaments.map((t, idx) => ({
+    const summaryRows = tournaments.map((tour, idx) => ({
       '#': idx + 1,
-      'Začiatok': formatDateTime(t.date),
-      'Koniec': t.finishedAt ? formatDateTime(t.finishedAt) : '—',
-      'Cieľ': t.targetScore || 10000,
-      'Počet hráčov': t.players.length,
-      'Hráči': t.players.join(', '),
-      'Víťaz': winnerDisplay(t),
-      'Stav': t.status === 'finished' ? 'Dokončený' : t.status === 'aborted' ? 'Nedokončený' : 'Aktívny'
+      'Začiatok': formatDateTime(tour.date),
+      'Koniec': tour.finishedAt ? formatDateTime(tour.finishedAt) : '—',
+      'Cieľ': tour.targetScore || 10000,
+      'Počet hráčov': tour.players.length,
+      'Hráči': tour.players.join(', '),
+      'Víťaz': winnerDisplay(tour),
+      'Stav': tour.status === 'finished' ? 'Dokončený' : tour.status === 'aborted' ? 'Nedokončený' : 'Aktívny'
     }));
     const summaryWs = XLSX.utils.json_to_sheet(summaryRows);
     summaryWs['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 20 }, { wch: 8 }, { wch: 12 }, { wch: 30 }, { wch: 20 }, { wch: 14 }];
     XLSX.utils.book_append_sheet(wb, summaryWs, 'Prehľad');
 
-    tournaments.forEach((t, i) => {
+    tournaments.forEach((tour, i) => {
       const aoa = [];
-      const startedAt = new Date(t.date);
-      const finishedAt = t.finishedAt ? new Date(t.finishedAt) : null;
+      const startedAt = new Date(tour.date);
+      const finishedAt = tour.finishedAt ? new Date(tour.finishedAt) : null;
       const datePart = startedAt.toLocaleDateString('sk-SK', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\s/g, '');
       const startTime = startedAt.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
       const endTime = finishedAt ? finishedAt.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }) : '';
       const timePart = endTime ? `${startTime}-${endTime}` : startTime;
-      aoa.push([`Hra ${datePart} ${timePart} — ${t.players.join(', ')}`]);
+      aoa.push([`Hra ${datePart} ${timePart} — ${tour.players.join(', ')}`]);
       aoa.push([]);
-      aoa.push(['Kolo', ...t.players]);
+      aoa.push(['Kolo', ...tour.players]);
 
-      const cumulative = new Array(t.players.length).fill(0);
-      (t.rounds || []).forEach((round, roundIndex) => {
+      const cumulative = new Array(tour.players.length).fill(0);
+      (tour.rounds || []).forEach((round, roundIndex) => {
         const row = [roundIndex + 1];
-        for (let p = 0; p < t.players.length; p++) {
+        for (let p = 0; p < tour.players.length; p++) {
           const val = round[p];
           if (typeof val === 'number') {
             cumulative[p] += val;
@@ -1042,18 +1049,18 @@ function startTournament(players, targetScore) {
 
       aoa.push(['MAX', ...cumulative]);
       let winnerLine = '— Nedokončený turnaj';
-      const winnerNames = getWinnerNames(t);
+      const winnerNames = getWinnerNames(tour);
       if (winnerNames.length === 1) {
-        const idx = Array.isArray(t.winner) ? t.winner[0] : t.winner;
+        const idx = Array.isArray(tour.winner) ? tour.winner[0] : tour.winner;
         winnerLine = `🏆 Víťaz: ${winnerNames[0]} (${cumulative[idx]})`;
       } else if (winnerNames.length > 1) {
-        const winnerArr = Array.isArray(t.winner) ? t.winner : [t.winner];
-        const parts = winnerArr.map(idx => `${t.players[idx]} (${cumulative[idx]})`);
+        const winnerArr = Array.isArray(tour.winner) ? tour.winner : [tour.winner];
+        const parts = winnerArr.map(idx => `${tour.players[idx]} (${cumulative[idx]})`);
         winnerLine = `🏆 Remíza: ${parts.join(', ')}`;
       }
       aoa.push([winnerLine]);
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [{ wch: 6 }, ...t.players.map(() => ({ wch: 14 }))];
+      ws['!cols'] = [{ wch: 6 }, ...tour.players.map(() => ({ wch: 14 }))];
       XLSX.utils.book_append_sheet(wb, ws, `Hra ${i + 1}`.substring(0, 31));
     });
 
@@ -1072,18 +1079,18 @@ function startTournament(players, targetScore) {
         if (canShare?.value) {
           await Share.share({
             title: 'Export Kocky sveta',
-            text: 'Exportované dáta z aplikácie Kocky sveta',
+            text: t('app.export.shareText'),
             url: result.uri,
-            dialogTitle: 'Uložiť alebo zdieľať export'
+            dialogTitle: t('app.export.shareDialog')
           });
         } else {
-          showAlert('Export je uložený v priečinku Documents ako ' + fileName + '.');
+          showAlert(t('app.export.saved', { file: fileName }));
         }
         return;
       }
     } catch (e) {
       console.error('Native Android export failed:', e);
-      showAlert('Export sa nepodarilo uložiť do zariadenia. Skúsim ho stiahnuť iným spôsobom.');
+      showAlert(t('app.export.failed'));
     }
 
     const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -1098,7 +1105,7 @@ function startTournament(players, targetScore) {
         await navigator.share({
           files: [file],
           title: 'Export Kocky sveta',
-          text: 'Exportované dáta z aplikácie Kocky sveta',
+          text: t('app.export.shareText'),
         });
         return;
       }
@@ -1113,7 +1120,7 @@ function startTournament(players, targetScore) {
       if (typeof window.showSaveFilePicker === 'function') {
         const handle = await window.showSaveFilePicker({
           suggestedName: fileName,
-          types: [{ description: 'Excel súbor', accept: { [mimeType]: ['.xlsx'] } }],
+          types: [{ description: t('app.export.fileType'), accept: { [mimeType]: ['.xlsx'] } }],
         });
         const writable = await handle.createWritable();
         await writable.write(blob);
@@ -1144,7 +1151,7 @@ function startTournament(players, targetScore) {
   async function importFromExcel(file) {
     // Záloha z aplikácie má desiatky kB; väčší súbor nie je naša záloha.
     if (file && file.size > 5 * 1024 * 1024) {
-      showAlert('Súbor je príliš veľký (viac ako 5 MB). Vyber zálohu exportovanú z aplikácie.');
+      showAlert(t('app.import.tooBig'));
       return;
     }
     try {
@@ -1161,7 +1168,7 @@ function startTournament(players, targetScore) {
         const ws = wb.Sheets[sheetName];
         const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
         if (!aoa || aoa.length < 4) {
-          skipped.push(`${sheetName}: príliš krátky list`);
+          skipped.push(t('app.import.skip.short', { sheet: sheetName }));
           continue;
         }
 
@@ -1180,7 +1187,7 @@ function startTournament(players, targetScore) {
           }
         }
         if (columnsRowIdx < 0) {
-          skipped.push(`${sheetName}: nenájdený riadok "Kolo"`);
+          skipped.push(t('app.import.skip.noRoundRow', { sheet: sheetName }));
           continue;
         }
 
@@ -1192,7 +1199,7 @@ function startTournament(players, targetScore) {
           else break;
         }
         if (players.length < 2) {
-          skipped.push(`${sheetName}: nenájdené mená hráčov`);
+          skipped.push(t('app.import.skip.noPlayers', { sheet: sheetName }));
           continue;
         }
 
@@ -1208,7 +1215,7 @@ function startTournament(players, targetScore) {
           cumulativeRows.push(row.slice(1, 1 + players.length));
         }
         if (cumulativeRows.length === 0) {
-          skipped.push(`${sheetName}: žiadne dátové riadky`);
+          skipped.push(t('app.import.skip.noRows', { sheet: sheetName }));
           continue;
         }
 
@@ -1323,28 +1330,27 @@ function startTournament(players, targetScore) {
       }
 
       if (imported.length === 0) {
-        showAlert(`Žiadne turnaje neboli importované.${skipped.length ? '\n\nPreskočené listy:\n' + skipped.join('\n') : ''}`);
+        showAlert(`${t('app.import.none')}${skipped.length ? '\n\n' + t('app.import.skippedSheets') + '\n' + skipped.join('\n') : ''}`);
         return;
       }
 
       const nextTournaments = [...imported, ...tournaments];
       setTournaments(nextTournaments);
 
-      let msg = `Úspešne importované: ${imported.length} ${imported.length === 1 ? 'turnaj' : (imported.length < 5 ? 'turnaje' : 'turnajov')}.`;
-      if (skipped.length) msg += `\n\nPreskočené:\n${skipped.join('\n')}`;
-      showAlert(msg, { title: 'Import hotový' });
+      let msg = t(imported.length === 1 ? 'app.import.ok.one' : (imported.length < 5 ? 'app.import.ok.few' : 'app.import.ok.many'), { n: imported.length });
+      if (skipped.length) msg += `\n\n${t('app.import.skipped')}\n${skipped.join('\n')}`;
+      showAlert(msg, { title: t('app.import.doneTitle') });
     } catch (err) {
       console.error(err);
-      showAlert('Súbor sa nepodarilo načítať. Vyber zálohu exportovanú z aplikácie (.xlsx).', { title: 'Import zlyhal' });
+      showAlert(t('app.import.failed'), { title: t('app.import.failedTitle') });
     }
   }
 
   async function clearAllData() {
     // Namiesto písania „VYMAZAŤ“ (na TV ovládači takmer nemožné) dvojité potvrdenie.
     const ok = await showConfirm(
-      'Vymažú sa VŠETKY turnaje z archívu, rozohraná hra aj uložené pravidlá z tohto zariadenia. Akcia sa nedá vrátiť.\n\n' +
-      'Odporúčame najprv vytvoriť zálohu cez Export do Excelu.',
-      { title: 'Vymazať všetky dáta?', confirmLabel: 'Vymazať všetko', danger: true, doubleTap: true }
+      t('app.clear.msg') + '\n\n' + t('app.clear.backup'),
+      { title: t('app.clear.title'), confirmLabel: t('app.clear.confirm'), danger: true, doubleTap: true }
     );
     if (!ok) return;
 
@@ -1361,7 +1367,7 @@ function startTournament(players, targetScore) {
     await window.storage.set('rules', JSON.stringify(DEFAULT_RULES)).catch(() => {});
     await window.storage.set('selectedSkin', JSON.stringify('classic')).catch(() => {});
 
-    showAlert('Všetky dáta boli vymazané.');
+    showAlert(t('app.clear.done'));
   }
 
   return (
@@ -1381,7 +1387,7 @@ function startTournament(players, targetScore) {
           onStats={() => setView('playerStats')}
           onrules={() => setView('rules')}
           onSettings={() => setView('settings')}
-          onOnline={() => setView('online')}
+          onOnline={() => { setOnlineReturnTo('menu'); setView('online'); }}
           onResume={active ? () => setView('tournament') : null}
           active={active}
           tournamentCount={tournaments.length}
@@ -1391,7 +1397,7 @@ function startTournament(players, targetScore) {
         <SettingsMenu
           onBack={() => setView('menu')}
           onPrivacy={() => setView('privacy')}
-          onOnline={() => setView('online')}
+          onOnline={() => { setOnlineReturnTo('settings'); setView('online'); }}
           onRulesEditor={() => setView('rulesEditor')}
           onExport={exportToExcel}
           onImport={importFromExcel}
@@ -1482,13 +1488,13 @@ function startTournament(players, targetScore) {
             motionEnabled={motionEnabled}
           />
         ) : (
-          <SafeTournamentFallback title="Turnaj sa nepodarilo načítať" />
+          <SafeTournamentFallback title={t('app.fallback.tournament')} />
        ))}
       {view === 'archive' && (
         <ArchiveScreen tournaments={Array.isArray(tournaments) ? tournaments : []}
           onBack={() => setView(archiveReturnTo)}
-          onView={(t) => { setViewingTournament(t); setView('archiveDetail'); }}
-          onDelete={async (id) => { if (await showConfirm('Turnaj sa natrvalo odstráni z archívu.', { title: 'Vymazať turnaj?', confirmLabel: 'Vymazať', danger: true })) setTournaments(prev => prev.filter(x => x.id !== id)); }}
+          onView={(tour) => { setViewingTournament(tour); setView('archiveDetail'); }}
+          onDelete={async (id) => { if (await showConfirm(t('app.delete.msg'), { title: t('app.delete.title'), confirmLabel: t('app.delete.confirm'), danger: true })) setTournaments(prev => prev.filter(x => x.id !== id)); }}
           onScan={() => { setScanReturnTo('archive'); setView('scan'); }}
           readOnly={archiveReturnTo === 'menu'}
         />
@@ -1513,13 +1519,13 @@ function startTournament(players, targetScore) {
           selectedSkin={selectedSkin}
         />
       ) : (
-        <SafeTournamentFallback title="Dáta turnaja sa nepodarilo načítať" />
+        <SafeTournamentFallback title={t('app.fallback.archive')} />
       ))}
       {view === 'privacy' && <PrivacyScreen onBack={() => setView('settings')} />}
       {view === 'rules' && <RulesView rules={rules} onBack={() => setView('menu')} />}
       {view === 'online' && (
-        <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center ks-muted ks-mono text-xs">NAČÍTAVAM ONLINE REŽIM…</div>}>
-          <OnlineScreen onBack={() => setView('menu')} activeSkin={selectedSkin} activeRules={rules} defaultRoomName={adminSettings.roomName} />
+        <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center ks-muted ks-mono text-xs">{t('app.loadingOnline')}</div>}>
+          <OnlineScreen onBack={() => setView(onlineReturnTo)} activeSkin={selectedSkin} activeRules={rules} defaultRoomName={adminSettings.roomName} />
         </React.Suspense>
       )
       }
@@ -1528,7 +1534,7 @@ function startTournament(players, targetScore) {
       )}
       {view === 'rulesEditor' && (
         <RulesEditor rules={rules} onSave={setrules} onBack={() => setView('settings')}
-          onReset={async () => { if (await showConfirm('Všetky pravidlá sa vrátia na pôvodné hodnoty.', { title: 'Obnoviť pravidlá?', confirmLabel: 'Obnoviť' })) setrules(DEFAULT_RULES); }}
+          onReset={async () => { if (await showConfirm(t('app.resetRules.msg'), { title: t('app.resetRules.title'), confirmLabel: t('app.resetRules.confirm') })) setrules(DEFAULT_RULES); }}
           selectedSkin={selectedSkin}
         />
       )}
@@ -1543,14 +1549,14 @@ function startTournament(players, targetScore) {
           <div className="max-w-md mx-auto ks-card border-2 border-red-700/70 rounded-sm px-4 py-3 flex items-center gap-3 shadow-2xl">
             <AlertCircle size={18} className="text-red-400 shrink-0" />
             <div className="flex-1 min-w-0">
-              <div className="ks-cream text-sm font-semibold ks-display">Zápis zlyhal: {syncWriteError}</div>
-              <div className="ks-muted text-xs">Zmeny neboli uložené online. Skús znova alebo skontroluj sieť.</div>
+              <div className="ks-cream text-sm font-semibold ks-display">{t('app.syncError', { error: syncWriteError })}</div>
+              <div className="ks-muted text-xs">{t('app.syncError.sub')}</div>
             </div>
             <button
               onClick={() => setSyncWriteError(null)}
               className="ks-gold-bg ks-press px-3 py-1.5 rounded-sm ks-mono text-xs font-bold shrink-0"
             >
-              OK
+              {t('dialog.ok')}
             </button>
           </div>
         </div>
@@ -1560,14 +1566,14 @@ function startTournament(players, targetScore) {
           <div className="max-w-md mx-auto ks-card border-2 border-amber-700/60 rounded-sm px-4 py-3 flex items-center gap-3 shadow-2xl">
             <AlertTriangle size={18} className="ks-gold shrink-0" />
             <div className="flex-1 min-w-0">
-              <div className="ks-cream text-sm font-semibold ks-display">Neaktivita — čoskoro sa odpojíš</div>
-              <div className="ks-muted text-xs">Miestnosť sa odpojí za menej ako 2 minúty.</div>
+              <div className="ks-cream text-sm font-semibold ks-display">{t('app.inactivity')}</div>
+              <div className="ks-muted text-xs">{t('app.inactivity.sub')}</div>
             </div>
             <button
               onClick={() => { lastActivityRef.current = Date.now(); setInactivityWarning(false); }}
               className="ks-gold-bg ks-press px-3 py-1.5 rounded-sm ks-mono text-xs font-bold shrink-0"
             >
-              ZOSTAŤ
+              {t('app.inactivity.stay')}
             </button>
           </div>
         </div>
@@ -1784,7 +1790,7 @@ function TournamentScreen({
     const max = Math.max(...totals);
     const min = Math.min(...totals);
     const isFarBehind = total < max - 1500;
-    const isLastWithGap = total === min && totals.some(t => t > total + 800);
+    const isLastWithGap = total === min && totals.some(x => x > total + 800);
 
     if ((isFarBehind || isLastWithGap) && Math.random() < 0.55) {
       funnyCountRef.current[currentPlayer]++;
@@ -1844,6 +1850,20 @@ function TournamentScreen({
     }
   }
 
+  // Po zápise alebo vrátení zmizne/zablokuje sa tlačidlo, ktoré malo fokus, a ten
+  // by spadol na začiatok stránky. Na TV ovládači ho vrátime na prvú rýchlu hodnotu.
+  const refocusMountedRef = useRef(false);
+  useEffect(() => {
+    if (!refocusMountedRef.current) { refocusMountedRef.current = true; return undefined; }
+    const id = requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || a.disabled || !a.isConnected) {
+        document.querySelector('.ks-quick-value')?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [rounds, currentPlayer, currentRound]);
+
   const undoButton = canUndo && onUndo ? (
     <button
       type="button"
@@ -1867,6 +1887,9 @@ function TournamentScreen({
     const id = setTimeout(() => setSixArmed(false), 4000);
     return () => clearTimeout(id);
   }, [sixArmed]);
+
+  // Späť pri označenom tlačidle (Vrátiť / 6 rovnakých) iba zruší označenie, neopustí hru.
+  useBackHandler(() => { setUndoArmed(false); setSixArmed(false); }, undoArmed || sixArmed);
 
   function sixOfKindWin() {
     if (isConfirmationTurn) {
@@ -1904,7 +1927,7 @@ function TournamentScreen({
     <button
       type="button"
       onClick={sixOfKindWin}
-      className={`ks-press p-3 rounded-sm border-2 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight ${sixArmed ? 'ks-border-accent ks-gold bg-amber-900/30' : 'ks-border-sub ks-muted bg-stone-950/40'}`}
+      className={`ks-press ks-six-button p-3 rounded-sm border-2 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight ${sixArmed ? 'ks-six-armed ks-border-accent ks-gold bg-amber-900/30' : 'ks-border-sub ks-muted bg-stone-950/40'}`}
       aria-label={sixArmed ? t('game.six.aria.armed', { name: players[currentPlayer] }) : t('game.six.aria')}
     >
       <Crown size={16} className="shrink-0" />
@@ -1914,7 +1937,7 @@ function TournamentScreen({
     <button
       type="button"
       onClick={() => addPoints(3000)}
-      className="ks-press p-3 rounded-sm border-2 ks-border-sub ks-muted bg-stone-950/40 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight"
+      className="ks-press ks-six-button p-3 rounded-sm border-2 ks-border-sub ks-muted bg-stone-950/40 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight"
     >
       <Crown size={16} className="shrink-0" /> <span>{t('game.six.fixed')}</span>
     </button>
@@ -2254,7 +2277,7 @@ function TournamentScreen({
 
     const timer = setTimeout(() => {
       showFunny({
-        msg: t('funny.exact', { n: exactNeeded }),
+        msg: t(strictMode ? 'funny.exactStrict' : 'funny.exact', { n: exactNeeded }),
         emoji: '🤙',
         variant: 'fight',
       }, { duration: 4500 });
@@ -2343,7 +2366,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
     <div className={`ks-game-screen ks-fade ks-bg ${isViewerMode ? 'ks-viewer-screen' : (isRecorderMode || isCombinedMode) ? 'min-h-screen pb-6' : 'min-h-screen pb-32'}`}>
       {!isRecorderMode && !isCombinedMode && (
         <Header
-          title={`Turnaj · do ${fmtNum(target)}`}
+          title={t('game.title', { target: fmtNum(target) })}
           onBack={onMenu}
           right={
             <div className="flex items-center gap-2">
@@ -2351,8 +2374,8 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
                 <button
                   onClick={() => setShowStandings(true)}
                   className="ks-press ks-gold p-1.5 rounded-sm border border-amber-700/40 hover:bg-amber-900/20"
-                  title="Graf priebehu hry — celá obrazovka"
-                  aria-label="Graf priebehu hry — celá obrazovka"
+                  title={t('game.progress.aria')}
+                  aria-label={t('game.progress.aria')}
                 >
                   <TrendingUp size={16} />
                 </button>
@@ -2376,7 +2399,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
       {isObserverMode ? (
         <div className="px-2 pt-1 pb-3 min-h-0 flex flex-col">
           <div className="flex-1 min-h-0 ks-card rounded-sm p-1 overflow-hidden">
-            <div className="ks-observer-scroll h-full overflow-auto" data-keyboard-scroll tabIndex={0} role="region" aria-label="Živá tabuľka skóre — posúvaj šípkami">
+            <div className="ks-observer-scroll h-full overflow-auto" data-keyboard-scroll tabIndex={0} role="region" aria-label={t('game.observer.region')}>
               <ScoreTable tournament={tournament} totals={totals} highlightPlayer={currentPlayer}
                           pendingPreview={pendingSum > 0 ? pendingSum : 0} target={target}
                           displayMode={scoreDisplayMode} onToggleMode={onToggleScoreMode} hideModeToolbar={false} hideModeToggle={true} compactObserver={true}
@@ -2449,7 +2472,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           <div className="ks-card-sub rounded-sm p-4 flex-1">
             <div className="flex items-center justify-between mb-3">
               <div className="ks-mono ks-muted text-xs">{t('game.addFromThrow')}</div>
-              <button aria-label="Upraviť rýchle hodnoty" onClick={() => setShowQVEditor(v => !v)} className="ks-press ks-muted hover:ks-cream p-0.5"><Edit3 size={13} /></button>
+              <button aria-label={t('game.qv.aria')} onClick={() => setShowQVEditor(v => !v)} className="ks-press ks-muted hover:ks-cream p-0.5"><Edit3 size={13} /></button>
             </div>
             {showQVEditor && onQuickValuesChange && (
               <div className="ks-value-editor mb-3 p-2.5 border ks-border-sub rounded-sm bg-stone-950/60 space-y-2">
@@ -2465,12 +2488,12 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
                 <div className="flex gap-1.5">
                   <input type="number" value={qvInput} onChange={e => setQVInput(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') { const n = parseInt(qvInput, 10); if (n > 0 && !qv.includes(n)) { onQuickValuesChange([...qv, n].sort((a,b) => a-b)); setQVInput(''); } } }}
-                    placeholder="Pridaj hodnotu…" min="1" max="9999"
+                    placeholder={t('game.qv.placeholder')} min="1" max="9999"
                     className="flex-1 bg-transparent border ks-border-sub rounded-sm px-2 py-1 ks-cream text-xs outline-none" />
                   <button onClick={() => { const n = parseInt(qvInput, 10); if (n > 0 && !qv.includes(n)) { onQuickValuesChange([...qv, n].sort((a,b) => a-b)); setQVInput(''); } }}
                     className="ks-press ks-gold-bg px-2 py-1 rounded-sm text-black text-xs font-semibold">+</button>
                   <button onClick={() => onQuickValuesChange(DEFAULT_QUICK_VALUES)}
-                    className="ks-press border ks-border-sub px-2 py-1 rounded-sm ks-muted text-xs">Reset</button>
+                    className="ks-press border ks-border-sub px-2 py-1 rounded-sm ks-muted text-xs">{t('rules.reset')}</button>
                 </div>
               </div>
             )}
@@ -2490,7 +2513,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
               <button onClick={addPenalty} className="ks-press p-3 rounded-sm ks-penalty-button border-2 border-red-900/60 bg-gradient-to-b from-red-950/60 to-stone-950/60 hover:brightness-125 flex items-center justify-center gap-2"><Skull size={20} className="ks-text-accent" /><span className="ks-mono ks-text-accent font-semibold">{penaltyLabel}</span></button>
             </div>
             <div className="grid grid-cols-2 gap-2 mt-4">
-              <GoldButton onClick={() => setShowStandings(true)} icon={TrendingUp} variant="ghost">Priebeh hry</GoldButton>
+              <GoldButton onClick={() => setShowStandings(true)} icon={TrendingUp} variant="ghost">{t('game.progress')}</GoldButton>
               <GoldButton onClick={() => setShowrules(true)} icon={ScrollText} variant="ghost">{t('game.rules')}</GoldButton>
             </div>
           </div>
@@ -2541,7 +2564,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           <div className="mt-3 space-y-1.5">
             {isEndgame && (
               <StatusBanner kind="warn" icon={Target}>
-                <strong>Koncovka!</strong> Treba presne <strong>{exactNeeded}</strong> bodov.
+                <strong>{t('game.endgame')}</strong> {t('game.endgame.needA')}<strong>{exactNeeded}</strong>{t('game.endgame.needB')}
               </StatusBanner>
             )}
           </div>
@@ -2583,18 +2606,18 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
                   ))}
                   {pending.length > 1 && (
                     <button onClick={clearPending} className="ks-press px-3 py-1.5 rounded-sm ks-text-accent text-xs ks-mono">
-                      VYMAZAŤ VŠETKO
+                      {t('game.clearPending')}
                     </button>
                   )}
                 </div>
               ) : (
                 <div className="ks-muted text-sm italic mb-3 py-2 text-center border border-dashed ks-border-sub rounded-sm">
-                  Pridaj body alebo čiarku z hodu nižšie…
+                  {t('game.addHint')}
                 </div>
               )}
 
               <GoldButton onClick={commitPoints} disabled={pending.length === 0} icon={Check} className="w-full text-lg">
-                Zapísať
+                {t('game.commit')}
               </GoldButton>
               {undoButton}
             </div>
@@ -2649,7 +2672,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           </div>
 
       <div className="px-4 mt-4 grid grid-cols-2 gap-2">
-        <GoldButton onClick={() => setShowStandings(true)} icon={TrendingUp} variant="ghost">Priebeh hry</GoldButton>
+        <GoldButton onClick={() => setShowStandings(true)} icon={TrendingUp} variant="ghost">{t('game.progress')}</GoldButton>
         <GoldButton onClick={() => setShowrules(true)} icon={ScrollText} variant="ghost">{t('game.rules')}</GoldButton>
       </div>
       </>
@@ -2664,7 +2687,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
         <FullscreenProgressView onClose={() => setShowStandings(false)} tournament={tournament} totals={totals} target={target} highlightPlayer={currentPlayer} />
       )}
       {showrules && (
-        <Modal onClose={() => setShowrules(false)} title="Pravidlá hry">
+        <Modal onClose={() => setShowrules(false)} title={t('rules.title')}>
           <RulesContent rules={rules} compact />
         </Modal>
       )}
@@ -2722,7 +2745,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
             <div className="text-4xl mb-1">⚡</div>
             <div className="ks-mono ks-gold text-xs tracking-widest mb-1">{t('milestone.label')}</div>
             <div className="ks-display text-2xl font-bold ks-cream">{milestoneFlash.player}</div>
-            <div className="ks-display ks-gold text-3xl font-bold">{milestoneFlash.value.toLocaleString('sk-SK')}</div>
+            <div className="ks-display ks-gold text-3xl font-bold">{fmtNum(milestoneFlash.value)}</div>
           </div>
         </div>
       )}
@@ -2743,7 +2766,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
                 {winnerCelebration.winnerArr.map(idx => players[idx]).join(' & ')}
               </div>
               <div className="ks-mono ks-gold text-base mt-3 opacity-80">
-                {winnerCelebration.winnerArr.map(idx => (totals[idx] || 0).toLocaleString('sk-SK')).join(' / ')} b.
+                {t('archive.pts', { n: winnerCelebration.winnerArr.map(idx => fmtNum(totals[idx] || 0)).join(' / ') })}
               </div>
             </div>
           ) : (
@@ -2757,7 +2780,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
               </div>
               <div className="ks-body ks-cream text-base mb-1 leading-snug">
                 {winnerCelebration.winnerArr.map(idx =>
-                  `${players[idx]} (${(totals[idx] || 0).toLocaleString('sk-SK')})`
+                  `${players[idx]} (${fmtNum(totals[idx] || 0)})`
                 ).join(', ')}
               </div>
             </div>
@@ -2771,7 +2794,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
             ? t('win.winnersN', { n: winnerCelebration.winnerArr.length })
             : t('win.winner')}
           subtitle={winnerCelebration.winnerArr.map(idx =>
-            `${players[idx]} (${(totals[idx] || 0).toLocaleString('sk-SK')})`
+            `${players[idx]} (${fmtNum(totals[idx] || 0)})`
           ).join(', ')}
           onClose={() => {}}
         />
@@ -2783,7 +2806,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
             ? t('win.winnersN', { n: winnerCelebration.winnerArr.length })
             : t('win.winner')}
           subtitle={winnerCelebration.winnerArr.map(idx =>
-            `${players[idx]} (${(totals[idx] || 0).toLocaleString('sk-SK')})`
+            `${players[idx]} (${fmtNum(totals[idx] || 0)})`
           ).join(', ')}
           onClose={() => {}}
         />
@@ -2916,18 +2939,19 @@ function DecisionPresenter({ playerName, target, displayMode, onConfirm, onRejec
 // ─── Fullscreen Priebeh hry ────────────────────────────────────────────────
 
 function FullscreenProgressView({ onClose, tournament, totals, target, highlightPlayer }) {
+  const t = useT();
   const dialogRef = useRef(null);
   useFocusTrap(dialogRef);
   useBackHandler(() => onClose(), true);
   return (
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="ks-progress-title" tabIndex={-1} className="fixed inset-0 z-40 ks-bg ks-fade flex flex-col p-4 sm:p-6">
       <div className="flex items-center justify-between mb-4 shrink-0">
-        <h2 id="ks-progress-title" className="ks-display ks-gold text-3xl sm:text-4xl font-bold">Priebeh hry</h2>
-        <button aria-label="Zatvoriť" onClick={onClose} className="ks-press ks-cream p-2 border ks-border-sub rounded-sm">
+        <h2 id="ks-progress-title" className="ks-display ks-gold text-3xl sm:text-4xl font-bold">{t('game.progress')}</h2>
+        <button aria-label={t('close')} onClick={onClose} className="ks-press ks-cream p-2 border ks-border-sub rounded-sm">
           <X size={28} />
         </button>
       </div>
-      <div data-keyboard-scroll tabIndex={0} role="region" aria-label="Graf a poradie hráčov — posúvaj šípkami" className="flex-1 min-h-0 overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
+      <div data-keyboard-scroll tabIndex={0} role="region" aria-label={t('game.progress.region')} className="flex-1 min-h-0 overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
         <ProgressChart tournament={tournament} totals={totals} target={target} highlightPlayer={highlightPlayer} fullscreen />
       </div>
     </div>

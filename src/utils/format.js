@@ -5,12 +5,13 @@
 /**
  * Formátuje ISO dátumový reťazec na slovenský formát.
  * @param {string|null} iso
+ * @param {string} [locale]
  * @returns {string}
  */
-export function formatDateTime(iso) {
+export function formatDateTime(iso, locale = 'sk-SK') {
   if (!iso) return '—';
   const d = new Date(iso);
-  return d.toLocaleString('sk-SK', {
+  return d.toLocaleString(locale, {
     day: 'numeric', month: 'long', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });

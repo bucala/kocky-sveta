@@ -2,7 +2,7 @@ import React from 'react';
 import { Play, Archive as ArchiveIcon, ScrollText, Settings, ChevronRight, Wifi, WifiOff, AlertCircle, BarChart2, ScanLine } from 'lucide-react';
 import { Ornament } from '../components/ui.jsx';
 import { useOnlineStore } from '../online/onlineStore.ts';
-import { useT } from '../lib/i18n.js';
+import { useT, useLang, numberLocale } from '../lib/i18n.js';
 import { version as APP_VERSION } from '../../package.json';
 
 function OnlineStatusBadge({ onClick }) {
@@ -26,6 +26,8 @@ function OnlineStatusBadge({ onClick }) {
 
 export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onResume, onOnline, active, tournamentCount }) {
   const t = useT();
+  const lang = useLang();
+  const archiveCount = tournamentCount || 0;
   return (
     <div className="min-h-screen flex flex-col">
       <div className="px-6 pt-[max(14px,env(safe-area-inset-top))] pb-4 text-center ks-fade">
@@ -45,7 +47,7 @@ export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onRes
             <div className="text-left flex-1">
               <div className="ks-mono ks-gold text-sm">{t('menu.resume')}</div>
               <div className="ks-body ks-cream text-sm opacity-80">
-                {active.players.length} {t('menu.resume').includes('CONTINUE') ? 'players' : 'hráčov'} · {t('game.target').toLowerCase()} {(active.targetScore || 10000).toLocaleString()} · {t('game.round').toLowerCase()} {active.currentRound + 1}
+                {t(active.players.length === 1 ? 'menu.players.one' : 'menu.players.other', { n: active.players.length })} · {t('game.target').toLowerCase()} {(active.targetScore || 10000).toLocaleString(numberLocale(lang))} · {t('game.round').toLowerCase()} {active.currentRound + 1}
               </div>
             </div>
             <ChevronRight className="ks-gold" size={20} />
@@ -54,7 +56,7 @@ export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onRes
         <MenuButton icon={Play}        title={t('menu.new')}
           subtitle={active ? t('menu.new.disabled') : t('menu.new.sub')}
           onClick={onNew} primary disabled={!!active} />
-        <MenuButton icon={ArchiveIcon} title={t('menu.archive')} subtitle={`${tournamentCount || 0} ${tournamentCount === 1 ? (t('menu.archive').includes('Archive') ? 'saved tournament' : 'uložený turnaj') : (t('menu.archive').includes('Archive') ? 'saved tournaments' : 'uložených turnajov')}`} onClick={onArchive} />
+        <MenuButton icon={ArchiveIcon} title={t('menu.archive')} subtitle={t(archiveCount === 1 ? 'menu.archive.count.one' : 'menu.archive.count.other', { n: archiveCount })} onClick={onArchive} />
         <MenuButton icon={BarChart2}   title={t('menu.stats')}   subtitle={t('menu.stats.sub')}   onClick={onStats} />
         <MenuButton icon={ScrollText}  title={t('menu.rules')}   subtitle={t('menu.rules.sub')}   onClick={onrules} />
         <MenuButton icon={Settings}    title={t('menu.settings')} subtitle={t('menu.settings.sub')} onClick={onSettings} />

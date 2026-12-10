@@ -23,11 +23,11 @@ export const DEFAULT_RULES = [
   { id: 'r11', name: 'Štyri rovnaké',    description: 'Štyri rovnaké kocky',                                   points: 0,     type: 'select', options: ['Dvojnásobok trojice', 'Pevná hodnota'], selected: 'Dvojnásobok trojice', dice: [3,3,3,3] },
   { id: 'r12', name: 'Päť rovnakých',    description: 'Päť rovnakých kociek',                                  points: 0,     type: 'select', options: ['Štvornásobok trojice', 'Pevná hodnota'], selected: 'Štvornásobok trojice', dice: [4,4,4,4,4] },
   { id: 'r13', name: 'Šesť rovnakých',   description: 'Všetkých šesť kociek rovnakých',                        points: 0,     type: 'select', options: ['Automatická výhra', 'Pevná hodnota 3000'], selected: 'Automatická výhra', dice: [5,5,5,5,5,5] },
-  { id: 'r14', name: 'Minimálny zápis', description: 'Každý zápis bodov musí byť aspoň 300 bodov. Namiesto bodov sa dá vždy zapísať čiarka (—).', points: 300, type: 'numeric', dice: [] },
+  { id: 'r14', name: 'Minimálny zápis', description: 'Každý zápis bodov musí byť aspoň minimálny zápis (predvolene 300 bodov). Výnimka: v koncovke sa dá zapísať aj menej, ak hod trafí cieľ presne. Namiesto bodov sa dá vždy zapísať čiarka (—).', points: 300, type: 'numeric', dice: [] },
   { id: 'r15', name: 'Cieľové skóre',    description: 'Predvolený cieľ pri zakladaní turnaja. Klasická hra do 10 000, krátka do 5 000; iná hodnota (najmenej 2 000) sa ponúkne ako vlastný cieľ.', points: 10000, type: 'numeric', dice: [] },
   { id: 'r16', name: 'Nič nehodené',     description: 'Hod, pri ktorom nepadla žiadna bodujúca kombinácia – ani jednotka, ani päťka, ani trojica, ani postupka. Z aktuálneho skóre sa odpočíta penalizácia (predvolene 1 000 bodov).', points: -1000, type: 'numeric', dice: [2,3,4,6] },
   { id: 'r17', name: 'Prekročenie cieľa', description: 'Ak by hod prekročil cieľové skóre, body sa nezapíšu. „Automatická čiarka“ zapíše čiarku (—) a ťah prejde ďalej; „Hod sa neuznáva“ nič nezapíše a ten istý hráč hádže znova.', points: 0, type: 'select', options: ['Automatická čiarka', 'Hod sa neuznáva'], selected: 'Automatická čiarka', dice: [] },
-  { id: 'r18', name: 'Režim potvrdenia víťazstva', description: 'Určuje, či sa po presnom dosiahnutí cieľa ešte vyžaduje overenie víťazstva v ďalšom ťahu ničnehodením (čiarkou), alebo sa výhra uzná okamžite po dokončení kola.', points: 0, type: 'select', options: ['Áno', 'Nie'], selected: 'Áno', dice: [] },
+  { id: 'r18', name: 'Režim potvrdenia víťazstva', description: 'Áno: keď hráč v koncovke trafí cieľ presne, skupina výhru potvrdí v okne Potvrdil / Nepotvrdil; nepotvrdený zásah sa zapíše ako čiarka (—). Nie: výhra platí na konci kola bez potvrdenia.', points: 0, type: 'select', options: ['Áno', 'Nie'], selected: 'Áno', dice: [] },
 ];
 
 // Anglické texty predvolených pravidiel, kategórií a volieb. Používajú sa len
@@ -47,11 +47,11 @@ const RULE_TEXT_EN = {
   r11: ['Four of a kind', 'Four identical dice'],
   r12: ['Five of a kind', 'Five identical dice'],
   r13: ['Six of a kind', 'All six dice the same'],
-  r14: ['Minimum entry', 'Every score entry must be at least 300 points. A pass (—) can always be recorded instead.'],
+  r14: ['Minimum entry', 'Every score entry must be at least the minimum entry (300 points by default). Exception: in the endgame a smaller entry is allowed if the throw hits the target exactly. A pass (—) can always be recorded instead.'],
   r15: ['Target score', 'Default target when creating a tournament. Classic game to 10,000, short game to 5,000; any other value (at least 2,000) is offered as a custom target.'],
   r16: ['Nothing thrown', 'A throw with no scoring combination – no one, no five, no three of a kind, no straight. The penalty is subtracted from the current score (1,000 points by default).'],
   r17: ['Overshooting the target', 'If a throw would exceed the target score, the points are not recorded. "Automatic pass" records a pass (—) and the turn moves on; "Throw does not count" records nothing and the same player throws again.'],
-  r18: ['Win confirmation mode', 'Whether reaching the target exactly still needs the win to be verified by a nothing-thrown pass on the next turn, or the win counts as soon as the round is finished.'],
+  r18: ['Win confirmation mode', 'Yes: when a player hits the target exactly in the endgame, the group confirms the win in a Confirmed / Not confirmed popup; an unconfirmed hit is recorded as a pass (—). No: the win counts at the end of the round without confirmation.'],
 };
 const CATEGORY_TEXT_EN = {
   'cat-basic':   ['Single dice values', 'Single dice'],

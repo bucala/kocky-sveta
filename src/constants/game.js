@@ -14,9 +14,10 @@ export const PENALTY_VALUE = -1000;
 // Najnižší povolený cieľ turnaja (menší nemá v hre zmysel).
 export const MIN_TARGET = 2000;
 
+// label/sub sú slovenské dáta; obrazovka zobrazuje preklad podľa labelKey.
 export const TARGET_OPTIONS = [
-  { value: 5000,  label: 'Krátka hra',   sub: 'do 5 000 bodov' },
-  { value: 10000, label: 'Klasická hra', sub: 'do 10 000 bodov' },
+  { value: 5000,  label: 'Krátka hra',   sub: 'do 5 000 bodov',  labelKey: 'newt.target.short' },
+  { value: 10000, label: 'Klasická hra', sub: 'do 10 000 bodov', labelKey: 'newt.target.classic' },
 ];
 
 // Funny hlášky — { msg, emoji, variant }

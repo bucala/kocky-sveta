@@ -4,6 +4,7 @@ import {
   ChevronLeft, Camera, Upload, Loader2, AlertCircle,
   Check, Pencil, Trash2, Plus, RefreshCw
 } from 'lucide-react';
+import { useT, useLang, numberLocale } from '../lib/i18n.js';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ const SCAN_URL = Capacitor.isNativePlatform()
   ? (import.meta.env.VITE_SCAN_API_URL || 'https://kocky-sveta.vercel.app/api/scan')
   : '/api/scan';
 
-async function callScanAPI(base64, mimeType) {
+async function callScanAPI(base64, mimeType, t) {
   const res = await fetch(SCAN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -54,9 +55,7 @@ async function callScanAPI(base64, mimeType) {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error(
-      `Skenovací server nie je dostupný (HTTP ${res.status}). Skontroluj pripojenie na internet.`
-    );
+    throw new Error(t('scan.err.server', { status: res.status }));
   }
   if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
   return json;
@@ -108,6 +107,7 @@ function buildTournament(scanResult) {
 // ─── sub-components ──────────────────────────────────────────────────────────
 
 function RoundEditor({ players, rounds, onChange }) {
+  const t = useT();
   const addRow = () => onChange([...rounds, new Array(players.length).fill(null)]);
   const removeRow = (ri) => onChange(rounds.filter((_, i) => i !== ri));
   const setCell = (ri, pi, val) => {
@@ -158,7 +158,7 @@ function RoundEditor({ players, rounds, onChange }) {
         onClick={addRow}
         className="ks-press mt-2 flex items-center gap-1 ks-muted text-xs px-2 py-1 border ks-border-sub rounded-sm"
       >
-        <Plus size={11} /> Pridaj kolo
+        <Plus size={11} /> {t('scan.addRound')}
       </button>
     </div>
   );
@@ -183,6 +183,8 @@ function PlayerNameEditor({ players, onChange }) {
 // ─── main screen ─────────────────────────────────────────────────────────────
 
 export function ScanImportScreen({ onBack, onImport }) {
+  const t = useT();
+  const lang = useLang();
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
 
@@ -213,14 +215,14 @@ export function ScanImportScreen({ onBack, onImport }) {
 
     try {
       const base64 = await compressImage(file);
-      const result = await callScanAPI(base64, 'image/jpeg');
+      const result = await callScanAPI(base64, 'image/jpeg', t);
       setScanResult(result);
       setPlayers(result.players || []);
       setRounds(result.rounds || []);
       setTargetScore(result.targetScore || 10000);
       setPhase('preview');
     } catch (e) {
-      setError(e.message || 'Neznáma chyba pri skenovaní');
+      setError(e.message || t('scan.err.unknown'));
       setPhase('pick');
     }
   };
@@ -247,15 +249,15 @@ export function ScanImportScreen({ onBack, onImport }) {
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
           <button onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
-          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">Import z fotky</h1>
+          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.title')}</h1>
         </div>
 
         <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6">
           <div className="text-center space-y-2">
             <Camera size={48} className="ks-gold mx-auto" />
-            <div className="ks-display ks-cream text-xl font-bold">Odfot tabuľku</div>
+            <div className="ks-display ks-cream text-xl font-bold">{t('scan.pick.title')}</div>
             <div className="ks-muted text-sm leading-relaxed max-w-xs">
-              Odfotografuj ručne písanú skóre-tabuľku. AI ju prečíta a importuje priamo do archívu.
+              {t('scan.pick.desc')}
             </div>
           </div>
 
@@ -274,7 +276,7 @@ export function ScanImportScreen({ onBack, onImport }) {
               onClick={() => cameraRef.current?.click()}
               className="ks-gold-bg w-full py-3.5 rounded-sm ks-mono font-bold text-black ks-press flex items-center justify-center gap-2 text-sm"
             >
-              <Camera size={18} /> ODFOTIŤ TABUĽKU
+              <Camera size={18} /> {t('scan.camera')}
             </button>
 
             {/* File picker */}
@@ -284,12 +286,12 @@ export function ScanImportScreen({ onBack, onImport }) {
               onClick={() => fileRef.current?.click()}
               className="border ks-border-sub w-full py-3 rounded-sm ks-mono font-bold ks-gold ks-press flex items-center justify-center gap-2 text-sm"
             >
-              <Upload size={16} /> VYBRAŤ ZO ZARIADENIA
+              <Upload size={16} /> {t('scan.file')}
             </button>
           </div>
 
           <div className="ks-muted text-xs text-center max-w-xs leading-relaxed">
-            Fotku pred odoslaním uvidíš a potvrdíš. Pred importom môžeš výsledok opraviť.
+            {t('scan.pick.hint')}
           </div>
         </div>
       </div>
@@ -301,26 +303,24 @@ export function ScanImportScreen({ onBack, onImport }) {
     return (
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
-          <button onClick={reset} className="ks-press p-1" aria-label="Späť"><ChevronLeft size={22} className="ks-gold" /></button>
-          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">Odoslať fotku?</h1>
+          <button onClick={reset} className="ks-press p-1" aria-label={t('back')}><ChevronLeft size={22} className="ks-gold" /></button>
+          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.confirm.title')}</h1>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 py-6">
           {preview && (
-            <img src={preview} alt="náhľad fotky" className="max-h-72 max-w-full rounded-sm object-contain border ks-border-sub" />
+            <img src={preview} alt={t('scan.confirm.alt')} className="max-h-72 max-w-full rounded-sm object-contain border ks-border-sub" />
           )}
           <div className="ks-body ks-cream text-sm max-w-sm leading-relaxed">
-            Fotka sa odošle cez náš server na rozpoznanie službe Anthropic (Claude, USA).
-            My ju neukladáme. Anthropic ju spracuje podľa svojich zásad ochrany súkromia
-            (<span className="ks-gold">anthropic.com/legal/privacy</span>). Na fotke by mala byť iba tabuľka, bez tvárí.
+            {t('scan.confirm.textA')}<span className="ks-gold">anthropic.com/legal/privacy</span>{t('scan.confirm.textB')}
           </div>
           <div className="flex flex-col gap-3 w-full max-w-xs">
             <button onClick={sendPendingFile}
               className="ks-gold-bg w-full py-3.5 rounded-sm ks-mono font-bold text-black ks-press flex items-center justify-center gap-2 text-sm">
-              <Check size={18} /> ROZPOZNAŤ TABUĽKU
+              <Check size={18} /> {t('scan.recognize')}
             </button>
             <button onClick={reset}
               className="border ks-border-sub w-full py-3 rounded-sm ks-mono font-bold ks-gold ks-press flex items-center justify-center gap-2 text-sm">
-              <RefreshCw size={16} /> VYBRAŤ INÚ FOTKU
+              <RefreshCw size={16} /> {t('scan.other')}
             </button>
           </div>
         </div>
@@ -334,16 +334,16 @@ export function ScanImportScreen({ onBack, onImport }) {
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
           <button onClick={reset} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
-          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">Skenujem…</h1>
+          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.scanning')}</h1>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center gap-6 px-6">
           {preview && (
-            <img src={preview} alt="náhľad" className="max-h-64 max-w-full rounded-sm object-contain border ks-border-sub opacity-60" />
+            <img src={preview} alt={t('scan.scanning.alt')} className="max-h-64 max-w-full rounded-sm object-contain border ks-border-sub opacity-60" />
           )}
           <div className="flex flex-col items-center gap-3">
             <Loader2 size={36} className="ks-gold animate-spin" />
-            <div className="ks-display ks-cream text-lg">AI číta tabuľku…</div>
-            <div className="ks-muted text-sm">Zvyčajne 5–15 sekúnd</div>
+            <div className="ks-display ks-cream text-lg">{t('scan.reading')}</div>
+            <div className="ks-muted text-sm">{t('scan.duration')}</div>
           </div>
         </div>
       </div>
@@ -360,7 +360,7 @@ export function ScanImportScreen({ onBack, onImport }) {
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
           <button onClick={reset} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
-          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">Skontroluj výsledok</h1>
+          <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.review')}</h1>
           <button onClick={reset} className="ks-press p-1.5 border ks-border-sub rounded-sm">
             <RefreshCw size={14} className="ks-muted" />
           </button>
@@ -369,7 +369,7 @@ export function ScanImportScreen({ onBack, onImport }) {
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 max-w-2xl mx-auto w-full">
           {/* Photo thumb */}
           {preview && (
-            <img src={preview} alt="sken" className="max-h-40 max-w-full rounded-sm object-contain border ks-border-sub mx-auto" />
+            <img src={preview} alt={t('scan.review.alt')} className="max-h-40 max-w-full rounded-sm object-contain border ks-border-sub mx-auto" />
           )}
 
           {/* Notes from Claude */}
@@ -384,14 +384,14 @@ export function ScanImportScreen({ onBack, onImport }) {
           <div className="ks-card rounded-sm p-3 space-y-2">
             <div className="flex items-center gap-2">
               <Pencil size={13} className="ks-muted" />
-              <span className="ks-mono ks-muted text-xs">HRÁČI — uprav ak treba</span>
+              <span className="ks-mono ks-muted text-xs">{t('scan.players')}</span>
             </div>
             <PlayerNameEditor players={players} onChange={setPlayers} />
           </div>
 
           {/* Target score */}
           <div className="ks-card rounded-sm p-3 flex items-center gap-3">
-            <span className="ks-mono ks-muted text-xs flex-1">CIEĽOVÉ SKÓRE</span>
+            <span className="ks-mono ks-muted text-xs flex-1">{t('scan.target')}</span>
             <input
               type="number"
               value={targetScore}
@@ -402,23 +402,23 @@ export function ScanImportScreen({ onBack, onImport }) {
 
           {/* Totals preview */}
           <div className="ks-card rounded-sm p-3">
-            <div className="ks-mono ks-muted text-xs mb-2">VÝSLEDNÉ SKÓRE</div>
+            <div className="ks-mono ks-muted text-xs mb-2">{t('scan.totals')}</div>
             <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${players.length}, 1fr)` }}>
               {players.map((p, i) => (
                 <div key={i} className="text-center">
                   <div className="ks-muted text-xs truncate">{p}</div>
                   <div className={`ks-display text-xl font-bold ${totals[i] >= targetScore ? 'ks-gold' : 'ks-cream'}`}>
-                    {totals[i].toLocaleString('sk-SK')}
+                    {totals[i].toLocaleString(numberLocale(lang))}
                   </div>
                 </div>
               ))}
             </div>
-            <div className="ks-muted text-xs mt-2 text-center">{rounds.length} kôl · cieľ {targetScore.toLocaleString('sk-SK')}</div>
+            <div className="ks-muted text-xs mt-2 text-center">{t('scan.summary', { n: rounds.length, target: targetScore.toLocaleString(numberLocale(lang)) })}</div>
           </div>
 
           {/* Rounds editor */}
           <div className="ks-card rounded-sm p-3">
-            <div className="ks-mono ks-muted text-xs mb-3">KOLÁ — oprav chybné hodnoty</div>
+            <div className="ks-mono ks-muted text-xs mb-3">{t('scan.rounds')}</div>
             <RoundEditor players={players} rounds={rounds} onChange={setRounds} />
           </div>
 
@@ -428,7 +428,7 @@ export function ScanImportScreen({ onBack, onImport }) {
             disabled={players.length < 2 || rounds.length === 0}
             className="ks-gold-bg w-full py-3.5 rounded-sm ks-mono font-bold text-black ks-press flex items-center justify-center gap-2 disabled:opacity-40"
           >
-            <Check size={18} /> IMPORTOVAŤ DO ARCHÍVU
+            <Check size={18} /> {t('scan.import')}
           </button>
         </div>
       </div>
@@ -442,15 +442,15 @@ export function ScanImportScreen({ onBack, onImport }) {
         <div className="w-16 h-16 rounded-full ks-gold-bg flex items-center justify-center mx-auto">
           <Check size={32} className="text-black" />
         </div>
-        <div className="ks-display ks-gold text-2xl font-bold">Importované!</div>
-        <div className="ks-muted text-sm">Hra bola pridaná do archívu.</div>
+        <div className="ks-display ks-gold text-2xl font-bold">{t('scan.done')}</div>
+        <div className="ks-muted text-sm">{t('scan.done.sub')}</div>
       </div>
       <div className="flex flex-col gap-3 w-full max-w-xs">
         <button onClick={reset} className="border ks-border-sub w-full py-3 rounded-sm ks-mono ks-gold ks-press text-sm">
-          SKENOVAŤ ĎALŠIU
+          {t('scan.again')}
         </button>
         <button onClick={onBack} className="ks-muted text-sm text-center ks-press py-2">
-          Späť do archívu
+          {t('scan.backToArchive')}
         </button>
       </div>
     </div>
