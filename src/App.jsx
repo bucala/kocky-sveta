@@ -233,6 +233,7 @@ export default function App() {
   const [viewingTournament, setViewingTournament] = useState(null);
   const [archiveReturnTo, setArchiveReturnTo] = useState('menu');
   const [scanReturnTo, setScanReturnTo] = useState('archive');
+  const [onlineReturnTo, setOnlineReturnTo] = useState('menu');
   const [loaded, setLoaded] = useState(false);
   const [selectedSkin, setSelectedSkin] = useState('classic');
   const [selectedFont, setSelectedFont] = useState('default');
@@ -307,6 +308,9 @@ export default function App() {
       case 'scan':
         setView(scanReturnTo);
         return;
+      case 'online':
+        setView(onlineReturnTo);
+        return;
       case 'archiveDetail':
         setView('archive');
         return;
@@ -314,7 +318,7 @@ export default function App() {
         if (Capacitor.isNativePlatform()) CapacitorApp.exitApp();
         return;
       default:
-        // newTournament, tournament, rules, online, playerStats
+        // newTournament, tournament, rules, playerStats
         setView('menu');
     }
   }, true);
@@ -878,6 +882,7 @@ export default function App() {
       setOnlineRoomId(rid);
       setOnlineUid(uid);
       setOnlineStatus('connected');
+      setOnlineReturnTo('admin');
       setView('online');
     } catch (e) {
       showAlert(`Miestnosť sa nepodarilo vytvoriť.\n\n${e?.message || e}`);
@@ -1381,7 +1386,7 @@ function startTournament(players, targetScore) {
           onStats={() => setView('playerStats')}
           onrules={() => setView('rules')}
           onSettings={() => setView('settings')}
-          onOnline={() => setView('online')}
+          onOnline={() => { setOnlineReturnTo('menu'); setView('online'); }}
           onResume={active ? () => setView('tournament') : null}
           active={active}
           tournamentCount={tournaments.length}
@@ -1391,7 +1396,7 @@ function startTournament(players, targetScore) {
         <SettingsMenu
           onBack={() => setView('menu')}
           onPrivacy={() => setView('privacy')}
-          onOnline={() => setView('online')}
+          onOnline={() => { setOnlineReturnTo('settings'); setView('online'); }}
           onRulesEditor={() => setView('rulesEditor')}
           onExport={exportToExcel}
           onImport={importFromExcel}
@@ -1519,7 +1524,7 @@ function startTournament(players, targetScore) {
       {view === 'rules' && <RulesView rules={rules} onBack={() => setView('menu')} />}
       {view === 'online' && (
         <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center ks-muted ks-mono text-xs">NAČÍTAVAM ONLINE REŽIM…</div>}>
-          <OnlineScreen onBack={() => setView('menu')} activeSkin={selectedSkin} activeRules={rules} defaultRoomName={adminSettings.roomName} />
+          <OnlineScreen onBack={() => setView(onlineReturnTo)} activeSkin={selectedSkin} activeRules={rules} defaultRoomName={adminSettings.roomName} />
         </React.Suspense>
       )
       }
@@ -1844,6 +1849,20 @@ function TournamentScreen({
     }
   }
 
+  // Po zápise alebo vrátení zmizne/zablokuje sa tlačidlo, ktoré malo fokus, a ten
+  // by spadol na začiatok stránky. Na TV ovládači ho vrátime na prvú rýchlu hodnotu.
+  const refocusMountedRef = useRef(false);
+  useEffect(() => {
+    if (!refocusMountedRef.current) { refocusMountedRef.current = true; return undefined; }
+    const id = requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || a.disabled || !a.isConnected) {
+        document.querySelector('.ks-quick-value')?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [rounds, currentPlayer, currentRound]);
+
   const undoButton = canUndo && onUndo ? (
     <button
       type="button"
@@ -1867,6 +1886,9 @@ function TournamentScreen({
     const id = setTimeout(() => setSixArmed(false), 4000);
     return () => clearTimeout(id);
   }, [sixArmed]);
+
+  // Späť pri označenom tlačidle (Vrátiť / 6 rovnakých) iba zruší označenie, neopustí hru.
+  useBackHandler(() => { setUndoArmed(false); setSixArmed(false); }, undoArmed || sixArmed);
 
   function sixOfKindWin() {
     if (isConfirmationTurn) {
@@ -1904,7 +1926,7 @@ function TournamentScreen({
     <button
       type="button"
       onClick={sixOfKindWin}
-      className={`ks-press p-3 rounded-sm border-2 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight ${sixArmed ? 'ks-border-accent ks-gold bg-amber-900/30' : 'ks-border-sub ks-muted bg-stone-950/40'}`}
+      className={`ks-press ks-six-button p-3 rounded-sm border-2 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight ${sixArmed ? 'ks-six-armed ks-border-accent ks-gold bg-amber-900/30' : 'ks-border-sub ks-muted bg-stone-950/40'}`}
       aria-label={sixArmed ? t('game.six.aria.armed', { name: players[currentPlayer] }) : t('game.six.aria')}
     >
       <Crown size={16} className="shrink-0" />
@@ -1914,7 +1936,7 @@ function TournamentScreen({
     <button
       type="button"
       onClick={() => addPoints(3000)}
-      className="ks-press p-3 rounded-sm border-2 ks-border-sub ks-muted bg-stone-950/40 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight"
+      className="ks-press ks-six-button p-3 rounded-sm border-2 ks-border-sub ks-muted bg-stone-950/40 flex items-center justify-center gap-1.5 text-xs ks-mono font-semibold text-center leading-tight"
     >
       <Crown size={16} className="shrink-0" /> <span>{t('game.six.fixed')}</span>
     </button>

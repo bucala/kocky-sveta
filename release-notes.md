@@ -1,3 +1,12 @@
+## Čo je nové v 1.7.6
+
+- 🇬🇧 Celá aplikácia aj po anglicky vrátane dialógov a čísel.
+- ↩️ Tlačidlo Späť: z Online späť tam, odkiaľ si prišiel; pri označenom tlačidle len zruší označenie.
+- 📺 Na TV zostane fokus na tlačidlách hodnôt aj po zápise.
+- 🎨 Čitateľnejšie tlačidlo 6 rovnakých na svetlých skinoch.
+
+---
+
 ## Čo je nové v 1.7.5
 
 - 👑 „6 rovnakých“ sa po druhom ťuknutí objaví v „Práve pripisuješ“ ako Víťazstvo 6 rovnakých kociek; výhru zapíšeš tlačidlom Zapísať.

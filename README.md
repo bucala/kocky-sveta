@@ -7,11 +7,11 @@
 ![Firebase](https://img.shields.io/badge/Firebase-12.x-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Capacitor](https://img.shields.io/badge/Capacitor-6.x-2563eb?style=for-the-badge&logo=capacitor&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-122%2F122%20✓-22c55e?style=for-the-badge)
-![Release](https://img.shields.io/badge/release-v1.7.5-d4b86a?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v1.7.6-d4b86a?style=for-the-badge)
 
-## 📦 Status: STABILNÝ — v1.7.5
+## 📦 Status: STABILNÝ — v1.7.6
 
-> **Verzia 1.7.0** — opravy z auditu: štatistiky, undo, tlačidlo Späť, OCR, PWA
+> **Verzia 1.7.6** — dokončená angličtina, oprava podpisu release buildu, navigácia Späť a fokus na TV
 
 ---
 
@@ -50,6 +50,23 @@
 ---
 
 ## 🆕 Changelog
+
+### v1.7.6 — Angličtina, podpis release, Späť a TV *(2026-12-10)*
+
+- **Angličtina** na všetkých obrazovkách (hra, dialógy, Online, Sken, Admin, súkromie, skiny) a čísla podľa jazyka
+- **Release build** bez podpisových údajov opäť zlyhá (debug podpis len výslovne cez `allowDebugSignedRelease`); `gradlew` je spustiteľný
+- **Späť**: z Online sa vráti tam, odkiaľ si prišiel; pri označenom „Vrátiť“ / „6 rovnakých“ iba zruší označenie
+- **TV**: po Zapísať a Vrátiť zostane fokus na tlačidlách hodnôt; čitateľnejšie tlačidlo 6 rovnakých na svetlých skinoch
+- Texty pravidiel r14, r17, r18 zodpovedajú tomu, čo hra robí
+
+### v1.7.5 — 6 rovnakých cez „Práve pripisuješ“, angličtina, testy pravidiel *(2026-10-26)*
+
+- Druhé ťuknutie na „6 rovnakých“ vloží výhru do „Práve pripisuješ“, zapíše sa tlačidlom Zapísať
+- Angličtina v nastaveniach, archíve, štatistikách a pravidlách; testy pravidiel r13–r18 v prehliadači
+
+### v1.7.4 — Tlačidlo 6 rovnakých, minimálny cieľ *(2026-10-26)*
+
+- Tlačidlo 6 rovnakých v spodnom rade, body do cieľa turnaja, cieľ najmenej 2 000
 
 ### v1.7.3 — Vlastné skiny, súkromie, angličtina, dialógy *(2026-10-26)*
 
@@ -181,8 +198,7 @@ Detaily: [`release-notes.md`](./release-notes.md), [`CHANGELOG.md`](./CHANGELOG.
 ### Backend & Služby
 - **Firebase Authentication** — anonymné prihlásenie
 - **Cloud Firestore** — real-time databáza pre online miestnosti
-- **Firebase Hosting** — produkčné nasadenie
-- **Vercel** — automatické preview deployments
+- **Vercel** — produkčné nasadenie webu, preview pre každý PR a serverless `/api/scan` (OCR)
 - **Capacitor 6** — Android natívne buildy
 
 ---
@@ -191,7 +207,7 @@ Detaily: [`release-notes.md`](./release-notes.md), [`CHANGELOG.md`](./CHANGELOG.
 
 ### Predpoklady
 
-- Node.js 18+
+- Node.js 22 (minimálne 20.19; vyžaduje jsdom pre testy)
 - npm alebo yarn
 - Firebase účet (pre online funkcie)
 
@@ -245,7 +261,7 @@ Jeden sken stojí zlomok centu (fotka sa zmenší na 1568 px, model beží s ní
 ```bash
 npm run dev      # dev server
 npm test         # Vitest unit testy
-npm run e2e      # dymový test v prehliadači (po npm run build)
+npm run e2e      # testy v prehliadači: dymový test + pravidlá r13–r18 (po npm run build)
 npm run build    # produkčný build
 npm run preview  # lokálny náhľad produkcie
 ```
@@ -254,28 +270,23 @@ npm run preview  # lokálny náhľad produkcie
 
 ## 📦 Nasadenie
 
-### Firebase Hosting
+### Web (Vercel)
+
+Vercel nasadí `main` automaticky po každom zlúčení (build `npm run build`, výstup `dist/`, nastavenia vo `vercel.json`). Každý PR dostane vlastný náhľad. OCR endpoint `api/scan.js` beží ako serverless funkcia a potrebuje premennú `ANTHROPIC_API_KEY` v nastaveniach projektu na Verceli.
+
+### Firestore pravidlá
+
+Pravidlá (`firestore.rules`) sa nasadzujú zvlášť cez Firebase CLI:
 
 ```bash
-# Produkčný build
-npm run build
-
-# Nasadiť všetko
-firebase deploy
-
-# Nasadiť len hosting
-firebase deploy --only hosting
-
-# Nasadiť len Firestore pravidlá
+npm install -g firebase-tools
+firebase login
 firebase deploy --only firestore:rules
 ```
 
-### Firebase Setup (prvýkrát)
+### Android
 
-1. Inštalácia Firebase CLI: `npm install -g firebase-tools`
-2. Prihlásenie: `firebase login`
-3. Inicializácia: `firebase init` (ak ešte nebola spravená)
-4. Nasadenie: `firebase deploy`
+APK a AAB zostavuje workflow **📱 Android aplikácia Kocky sveta** (pozri `docs/android-signing.md`).
 
 ---
 
@@ -384,7 +395,9 @@ src/
     ├── ScanImportScreen.jsx   — OCR import z fotky
     ├── SettingsMenu.jsx       — nastavenia
     └── VisualAndSkinScreen.jsx
+api/scan.js                    — OCR endpoint (Vercel, Claude Haiku)
 e2e/smoke.mjs                  — dymový test v prehliadači (Playwright)
+e2e/rules.mjs                  — testy pravidiel r13–r18 na hernej obrazovke
 ```
 
 ---
@@ -432,12 +445,12 @@ Firestore odmietol zápis (napr. bezpečnostné pravidlá). Skontroluj `firestor
 
 ---
 
-## ✅ Manual Testing Checklist — v1.6.0
+## ✅ Manual Testing Checklist — v1.7.6
 
 ### 🏗️ Build
 - [ ] `npm run build` — build prebehne bez chýb
 - [ ] `npm test` — všetky Vitest testy zelené
-- [ ] `npm run e2e` — dymový test v prehliadači prejde
+- [ ] `npm run e2e` — dymový test aj testy pravidiel v prehliadači prejdú
 - [ ] `npm run dev` — app štartuje bez chýb v konzole
 
 ### 🌐 Online funkcie
@@ -487,4 +500,4 @@ Firestore odmietol zápis (napr. bezpečnostné pravidlá). Skontroluj `firestor
 
 ---
 
-**Aktuálna verzia:** 1.7.0 — opravy z auditu
+**Aktuálna verzia:** 1.7.6

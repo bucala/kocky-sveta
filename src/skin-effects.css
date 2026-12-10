@@ -39,6 +39,8 @@
   background: var(--ks-control-bg) !important; color: var(--ks-text) !important; border-color: var(--ks-control-border) !important;
 }
 :is([data-skin="parchment"], [data-skin="whiteblack"], [data-skin="harrypotter"]) :is(.ks-quick-value, .ks-dash-button):hover { background: var(--ks-control-hover) !important; }
+:is([data-skin="parchment"], [data-skin="whiteblack"], [data-skin="harrypotter"]) .ks-six-button { background: var(--ks-control-bg) !important; color: var(--ks-text) !important; border-color: var(--ks-control-border) !important; }
+:is([data-skin="parchment"], [data-skin="whiteblack"], [data-skin="harrypotter"]) .ks-six-button.ks-six-armed { background: var(--ks-control-hover) !important; color: var(--ks-accent) !important; border-color: var(--ks-accent) !important; }
 :is([data-skin="parchment"], [data-skin="whiteblack"], [data-skin="harrypotter"]) .ks-custom-value::placeholder { color: var(--ks-text-muted); opacity: 1; }
 :is([data-skin="parchment"], [data-skin="whiteblack"], [data-skin="harrypotter"]) :is(.ks-penalty-button, .ks-pending-negative) { background: var(--ks-negative-bg) !important; border-color: var(--ks-negative-ink) !important; color: var(--ks-negative-ink) !important; }
 :is([data-skin="parchment"], [data-skin="whiteblack"], [data-skin="harrypotter"]) :is(.ks-penalty-button, .ks-pending-negative) .ks-text-accent,
