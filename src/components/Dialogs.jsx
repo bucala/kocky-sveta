@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Info } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useBackHandler } from '../hooks/useBackHandler.js';
+import { useT } from '../lib/i18n.js';
 
 let listener = null;
 let nextId = 1;
@@ -20,7 +21,8 @@ function enqueue(dialog) {
 }
 
 export function showAlert(message, opts = {}) {
-  return enqueue({ kind: 'alert', message, title: opts.title, okLabel: opts.okLabel || 'OK' });
+  // Predvolené popisy tlačidiel doplní DialogBox podľa aktuálneho jazyka.
+  return enqueue({ kind: 'alert', message, title: opts.title, okLabel: opts.okLabel });
 }
 
 export function showConfirm(message, opts = {}) {
@@ -28,8 +30,8 @@ export function showConfirm(message, opts = {}) {
     kind: 'confirm',
     message,
     title: opts.title,
-    confirmLabel: opts.confirmLabel || 'Áno',
-    cancelLabel: opts.cancelLabel || 'Zrušiť',
+    confirmLabel: opts.confirmLabel,
+    cancelLabel: opts.cancelLabel,
     danger: !!opts.danger,
     // nevratné akcie: potvrdzovacie tlačidlo treba ťuknúť dvakrát
     doubleTap: !!opts.doubleTap,
@@ -37,6 +39,7 @@ export function showConfirm(message, opts = {}) {
 }
 
 function DialogBox({ dialog, onClose }) {
+  const t = useT();
   const ref = useRef(null);
   const [armed, setArmed] = useState(false);
   useFocusTrap(ref);
@@ -54,7 +57,7 @@ function DialogBox({ dialog, onClose }) {
     <div className="fixed inset-0 z-[80] flex items-center justify-center px-5"
          style={{ background: 'var(--ks-modal-overlay, rgba(0,0,0,0.7))' }}>
       <div ref={ref} role={isConfirm ? 'alertdialog' : 'dialog'} aria-modal="true"
-           aria-label={dialog.title || (isConfirm ? 'Potvrdenie' : 'Správa')}
+           aria-label={dialog.title || (isConfirm ? t('dialog.confirmAria') : t('dialog.messageAria'))}
            className="ks-card ks-dialog rounded-sm border-2 ks-border-accent w-full max-w-sm p-5 shadow-2xl">
         <div className="flex items-start gap-3">
           <Icon size={22} className={`${dialog.danger ? 'ks-text-accent' : 'ks-gold'} shrink-0 mt-0.5`} />
@@ -67,12 +70,12 @@ function DialogBox({ dialog, onClose }) {
           {isConfirm && (
             <button type="button" onClick={() => onClose(false)}
               className="ks-press py-2.5 rounded-sm border ks-border-sub ks-cream ks-mono text-sm">
-              {dialog.cancelLabel}
+              {dialog.cancelLabel || t('cancel')}
             </button>
           )}
           <button type="button" onClick={isConfirm ? confirm : () => onClose(true)}
             className={`ks-press py-2.5 rounded-sm ks-mono text-sm font-semibold ${dialog.danger ? 'border-2 border-red-800/70 bg-red-950/50 ks-text-accent' : 'ks-gold-bg'}`}>
-            {isConfirm ? (armed ? 'Ťukni znova' : dialog.confirmLabel) : dialog.okLabel}
+            {isConfirm ? (armed ? t('dialog.tapAgain') : (dialog.confirmLabel || t('dialog.yes'))) : (dialog.okLabel || t('dialog.ok'))}
           </button>
         </div>
       </div>

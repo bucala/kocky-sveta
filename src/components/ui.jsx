@@ -1,11 +1,11 @@
-import { SKIN_PRESETS, FONT_PRESETS } from '../constants/skins.js';
+import { SKIN_PRESETS, FONT_PRESETS, skinName } from '../constants/skins.js';
 
 // ─── Základné UI komponenty ────────────────────────────────────────────────
 // Sdielané micro-komponenty používané naprieč celou appkou.
 // Žiadna business logika — len vizuál a layout.
 
 import React, { useRef } from 'react';
-import { useT } from '../lib/i18n.js';
+import { useT, useLang, numberLocale } from '../lib/i18n.js';
 import { useBackHandler } from '../hooks/useBackHandler.js';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import {
@@ -78,6 +78,7 @@ export function Header({ title, onBack, right }) {
 }
 
 export function Toast({ msg, kind, onClose }) {
+  const t = useT();
   const colorMap = {
     info:      'ks-border-accent bg-amber-950/90 ks-cream',
     warn:      'border-amber-600/70 bg-amber-900/80 ks-text-accent',
@@ -92,7 +93,7 @@ export function Toast({ msg, kind, onClose }) {
       >
         <Icon size={20} className="shrink-0 mt-0.5" />
         <div className="ks-body flex-1 text-sm font-medium">{msg}</div>
-        <button onClick={onClose} className="opacity-70 hover:opacity-100" aria-label="Zatvoriť">
+        <button onClick={onClose} className="opacity-70 hover:opacity-100" aria-label={t('close')}>
           <X size={16} />
         </button>
       </div>
@@ -114,18 +115,21 @@ export function StatusBanner({ kind, icon: Icon, children }) {
   );
 }
 
-export function SafeTournamentFallback({ title = 'Dáta sa nepodarilo načítať' }) {
+export function SafeTournamentFallback({ title }) {
+  const t = useT();
   return (
     <div className="min-h-screen flex items-center justify-center p-6 ks-cream">
       <div className="ks-card rounded-sm p-5 text-center max-w-md">
-        <div className="ks-display text-2xl ks-gold mb-2">{title}</div>
-        <div className="ks-muted text-sm">Skús sa vrátiť späť alebo otvoriť turnaj znova.</div>
+        <div className="ks-display text-2xl ks-gold mb-2">{title || t('ui.fallback.title')}</div>
+        <div className="ks-muted text-sm">{t('ui.fallback.sub')}</div>
       </div>
     </div>
   );
 }
 
 export function SkinSelector({ selectedSkin, onSkinChange }) {
+  const t = useT();
+  const lang = useLang();
   const skins = Object.values(SKIN_PRESETS);
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -145,12 +149,12 @@ export function SkinSelector({ selectedSkin, onSkinChange }) {
           >
             {active && (
               <div className="absolute top-3 right-3 ks-mono font-bold text-[13px] tracking-wider" style={{ color: accent }}>
-                ✦ AKTÍVNY
+                ✦ {t('ui.active.m')}
               </div>
             )}
             <div className="flex items-start w-full">
               <div className="ks-display text-base font-semibold leading-tight" style={{ color: text }}>
-                {skin.name}
+                {skinName(skin, lang)}
               </div>
             </div>
             <div className="mt-auto w-full grid items-end" style={{ gridTemplateColumns: '1fr auto', columnGap: '12px', rowGap: '4px' }}>
@@ -168,6 +172,7 @@ export function SkinSelector({ selectedSkin, onSkinChange }) {
 }
 
 export function FontSelector({ selectedFont, onFontChange }) {
+  const t = useT();
   const fonts = Object.values(FONT_PRESETS);
   return (
     <div className="grid grid-cols-2 gap-3">
@@ -179,12 +184,12 @@ export function FontSelector({ selectedFont, onFontChange }) {
             onClick={() => onFontChange(font.id)}
             className={`ks-press rounded-sm p-3 border-2 transition-all flex flex-col items-center text-center ks-card ${active ? 'ks-card-prom ks-border-accent' : 'ks-border-sub hover:shadow-md'}`}
           >
-            {active && <div className="ks-mono ks-gold text-[9px] tracking-[0.18em] mb-1">✦ AKTÍVNE</div>}
+            {active && <div className="ks-mono ks-gold text-[9px] tracking-[0.18em] mb-1">✦ {t('ui.active.n')}</div>}
             <div className="ks-cream text-base font-semibold leading-tight" style={{ fontFamily: font.stack }}>
               {font.name}
             </div>
             <div className="ks-muted text-xs mt-1.5" style={{ fontFamily: font.stack }}>
-              Ukážka · Abc 123
+              {t('ui.fontSample')}
             </div>
           </button>
         );
@@ -194,6 +199,7 @@ export function FontSelector({ selectedFont, onFontChange }) {
 }
 
 export function Modal({ children, onClose, title }) {
+  const t = useT();
   const dialogRef = useRef(null);
   useFocusTrap(dialogRef);
   useBackHandler(onClose);
@@ -204,7 +210,7 @@ export function Modal({ children, onClose, title }) {
            onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b ks-border-sub">
           <h3 className="ks-display ks-gold text-xl font-semibold">{title}</h3>
-          <button aria-label="Zatvoriť" onClick={onClose} className="ks-press ks-cream p-1"><X size={22} /></button>
+          <button aria-label={t('close')} onClick={onClose} className="ks-press ks-cream p-1"><X size={22} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-4" style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>{children}</div>
       </div>
@@ -213,6 +219,7 @@ export function Modal({ children, onClose, title }) {
 }
 
 export function Standings({ players, totals, target }) {
+  const lang = useLang();
   const ranked = players
     .map((name, i) => ({ name, total: totals[i], i }))
     .sort((a, b) => b.total - a.total);
@@ -236,7 +243,7 @@ export function Standings({ players, totals, target }) {
               )}
             </div>
             <div className={`ks-display text-2xl font-bold ${p.total < 0 ? 'ks-text-accent' : 'ks-gold'}`}>
-              {p.total.toLocaleString('sk-SK')}
+              {p.total.toLocaleString(numberLocale(lang))}
             </div>
           </div>
         );

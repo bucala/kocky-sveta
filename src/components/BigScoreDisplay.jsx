@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Crown } from 'lucide-react';
 import { PLAYER_COLORS, getInitials, playerTextColor } from '../lib/extensions.js';
 import { CurrentPlayerBadge } from './CurrentPlayerBadge.jsx';
+import { useLang, numberLocale } from '../lib/i18n.js';
 
 // Statické veľké zobrazenie skóre — bez riadkov jednotlivých kôl, iba mená
 // hráčov a ich aktuálne skóre vo veľkom fonte. Používané v zjednodušených
@@ -10,6 +11,7 @@ import { CurrentPlayerBadge } from './CurrentPlayerBadge.jsx';
 // odlíšené presne podľa farieb hráčov v grafe priebehu hry (ProgressChart),
 // aby bolo možné hráča identifikovať bez legendy.
 export function BigScoreDisplay({ players, totals, highlightPlayer, target, extensions = {}, size = 'lg', showRank = false, showTarget = false, fill = false }) {
+  const locale = numberLocale(useLang());
   const maxTotal = Math.max(...totals, 0);
   const leaderIdx = totals.indexOf(maxTotal);
   const sortedDesc = [...totals].sort((a, b) => b - a);
@@ -106,11 +108,11 @@ export function BigScoreDisplay({ players, totals, highlightPlayer, target, exte
               className="ks-display font-bold leading-none"
               style={{ fontSize: scoreSize, color: playerTextColor(i) }}
             >
-              {t.toLocaleString('sk-SK')}
+              {t.toLocaleString(locale)}
             </div>
             {showTarget && target ? (
               <div className="ks-mono ks-muted" style={{ fontSize: 'clamp(10px, 1.2vw, 14px)' }}>
-                / {target.toLocaleString('sk-SK')}
+                / {target.toLocaleString(locale)}
               </div>
             ) : null}
           </div>

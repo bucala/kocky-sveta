@@ -8,10 +8,12 @@ import { useOnlineStore } from '../online/onlineStore.ts';
 import { createRoom } from '../online/createRoom.ts';
 import { joinRoom } from '../online/joinRoom.ts';
 import { updateGameState } from '../online/updateGameState.ts';
+import { useT, useLang } from '../lib/i18n.js';
 
 const MAX_CHAT_MESSAGES = 100;
 
 function ChatPanel({ roomId, myUid, roomState, deviceName, onClose }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const bottomRef = useRef(null);
@@ -27,17 +29,17 @@ function ChatPanel({ roomId, myUid, roomState, deviceName, onClose }) {
   }, [messages.length]);
 
   const send = async () => {
-    const t = text.trim();
-    if (!t || busy) return;
+    const msgText = text.trim();
+    if (!msgText || busy) return;
     setBusy(true);
     setText('');
     try {
-      const newMsg = { text: t, author: deviceName || 'hráč', uid: myUid, ts: Date.now() };
+      const newMsg = { text: msgText, author: deviceName || 'hráč', uid: myUid, ts: Date.now() };
       const next = [...messages, newMsg].slice(-MAX_CHAT_MESSAGES);
       await updateGameState(roomId, { chatMessages: JSON.stringify(next) });
     } catch (e) {
       console.error('[chat] send failed:', e);
-      setText(t);
+      setText(msgText);
     } finally {
       setBusy(false);
     }
@@ -52,13 +54,13 @@ function ChatPanel({ roomId, myUid, roomState, deviceName, onClose }) {
     <div className="ks-card border ks-border-sub rounded-sm overflow-hidden flex flex-col" style={{ maxHeight: '420px' }}>
       <div className="flex items-center gap-2 px-4 py-2 border-b ks-border-sub">
         <MessageCircle size={14} className="ks-gold" />
-        <span className="ks-mono ks-gold text-xs font-semibold flex-1">CHAT MIESTNOSTI</span>
+        <span className="ks-mono ks-gold text-xs font-semibold flex-1">{t('online.chat.caps')}</span>
         <button onClick={onClose} className="ks-press p-1"><X size={14} className="ks-muted" /></button>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-[160px]">
         {messages.length === 0 && (
-          <div className="text-center ks-muted text-xs pt-6">Ešte žiadne správy. Buď prvý!</div>
+          <div className="text-center ks-muted text-xs pt-6">{t('online.chat.empty')}</div>
         )}
         {messages.map((m, i) => {
           const isMe = m.uid === myUid;
@@ -82,7 +84,7 @@ function ChatPanel({ roomId, myUid, roomState, deviceName, onClose }) {
           value={text}
           onChange={e => setText(e.target.value.slice(0, 200))}
           onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
-          placeholder="Napíš správu…"
+          placeholder={t('online.chat.placeholder')}
           disabled={busy}
           className="flex-1 bg-transparent border ks-border-sub rounded-sm px-3 py-1.5 text-sm ks-cream outline-none placeholder:ks-muted"
         />
@@ -116,6 +118,7 @@ function isPlayerOnline(player) {
 }
 
 function ActivePlayersPanel({ roomState, myUid }) {
+  const t = useT();
   if (!roomState?.players) return null;
   const players = Object.entries(roomState.players);
   if (players.length === 0) return null;
@@ -131,7 +134,7 @@ function ActivePlayersPanel({ roomState, myUid }) {
     <div className="ks-card border ks-border-sub rounded-sm overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2 border-b ks-border-sub ks-muted text-xs ks-mono">
         <Users size={13} />
-        HRÁČI V MIESTNOSTI ({players.length})
+        {t('online.playersInRoom', { n: players.length })}
       </div>
       <div className="divide-y ks-border-sub">
         {players.map(([uid, player]) => {
@@ -141,10 +144,10 @@ function ActivePlayersPanel({ roomState, myUid }) {
               <div className={`w-2 h-2 rounded-full flex-shrink-0 ${online ? 'bg-green-400' : 'bg-zinc-600'}`} />
               <div className="flex-1 min-w-0">
                 <div className="ks-cream text-sm font-medium truncate">
-                  {player.name || 'hráč'}
-                  {uid === myUid && <span className="ks-muted text-xs ml-1.5">(ty)</span>}
+                  {player.name || t('online.player')}
+                  {uid === myUid && <span className="ks-muted text-xs ml-1.5">{t('online.you')}</span>}
                 </div>
-                <div className="ks-muted text-xs">{online ? 'online' : 'offline'}</div>
+                <div className="ks-muted text-xs">{online ? t('online.status.online') : t('online.status.offline')}</div>
               </div>
             </div>
           );
@@ -155,6 +158,8 @@ function ActivePlayersPanel({ roomState, myUid }) {
 }
 
 export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName }) {
+  const t = useT();
+  const lang = useLang();
   const { roomId, uid: myUid, roomState, status, setRoomId, setUid, setRoomState, setStatus, reset } = useOnlineStore();
 
   const [joinCode, setJoinCode] = useState('');
@@ -193,8 +198,8 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
       setUid(uid);
       setStatus('connected');
     } catch (e) {
-      const msg = friendlyFirebaseError(e, 'Miestnosť sa nepodarilo vytvoriť.');
-      setCreateErr(`Chyba: ${msg}`);
+      const msg = friendlyFirebaseError(e, t('online.createFailed'), lang);
+      setCreateErr(t('online.errorPrefix', { msg }));
       console.error('[OnlineScreen] createRoom failed:', e);
     } finally {
       setBusy(false);
@@ -204,7 +209,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
   const handleJoin = async () => {
     const rid = joinCode.toUpperCase().trim();
     if (!rid) {
-      setJoinErr('Zadaj kód miestnosti');
+      setJoinErr(t('online.codeRequired'));
       return;
     }
 
@@ -217,7 +222,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
       setUid(uid);
       setStatus('connected');
     } catch (e) {
-      setJoinErr(friendlyFirebaseError(e, 'Do miestnosti sa nepodarilo pripojiť.'));
+      setJoinErr(friendlyFirebaseError(e, t('online.joinFailed'), lang));
     } finally {
       setBusy(false);
     }
@@ -245,12 +250,12 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
       reset();
       onBack();
     } catch (e) {
-      setDeleteErr(friendlyFirebaseError(e, 'Miestnosť sa nepodarilo vymazať.'));
+      setDeleteErr(friendlyFirebaseError(e, t('online.deleteFailed'), lang));
     }
   };
 
   const handleDisconnect = async () => {
-    const ok = await showConfirm(`Na návrat budeš potrebovať kód miestnosti ${roomId || ''}.`, { title: 'Odpojiť sa z miestnosti?', confirmLabel: 'Odpojiť' });
+    const ok = await showConfirm(t('online.disconnect.msg', { code: roomId || '' }), { title: t('online.disconnect.title'), confirmLabel: t('online.disconnect.confirm') });
     if (!ok) return;
     reset();
     onBack();
@@ -269,7 +274,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
         <button onClick={handleBack} className="ks-press p-2 rounded-sm ks-border-sub border">
           <ChevronLeft size={20} className="ks-gold" />
         </button>
-        <h2 className="ks-display ks-gold text-2xl font-semibold flex-1">Online miestnosť</h2>
+        <h2 className="ks-display ks-gold text-2xl font-semibold flex-1">{t('online.title')}</h2>
         <OnlineStatusIcon />
       </div>
 
@@ -279,7 +284,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
             <div className="ks-card border ks-border-sub rounded-sm overflow-hidden">
               <div className="px-4 py-4 space-y-4">
                 <div>
-                  <label className="ks-muted text-xs ks-mono block mb-1">KÓD MIESTNOSTI</label>
+                  <label className="ks-muted text-xs ks-mono block mb-1">{t('online.code.label')}</label>
                   <input
                     value={joinCode}
                     onChange={(e) => {
@@ -288,7 +293,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                       setCreateErr('');
                     }}
                     onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
-                    placeholder="Zadaj existujúci kód"
+                    placeholder={t('online.code.placeholder')}
                     className="w-full ks-card px-3 py-2.5 rounded-sm ks-cream bg-transparent border ks-border-sub outline-none ks-mono tracking-widest"
                   />
                 </div>
@@ -303,14 +308,14 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                       {useName && <Check size={11} className="text-black" />}
                     </div>
                     <User size={13} className="ks-muted" />
-                    <span className="ks-muted text-xs">Chcem zadať meno zariadenia</span>
+                    <span className="ks-muted text-xs">{t('online.name.toggle')}</span>
                   </button>
                   <p className="ks-muted text-xs mt-1 ml-6 leading-relaxed opacity-70">
-                    Meno sa zobrazí druhému zariadeniu. Je to len voliteľné označenie.
+                    {t('online.name.hint')}
                   </p>
                   <p className="ks-muted text-xs mt-3 leading-relaxed opacity-80 flex gap-1.5">
                     <Shield size={12} className="shrink-0 mt-0.5" />
-                    <span>Online hra, archív miestnosti a chat sa ukladajú v Google Firebase a vidí ich každý s kódom miestnosti. Viac v Nastavenia → Ochrana súkromia.</span>
+                    <span>{t('online.privacyNote')}</span>
                   </p>
 
                   {useName && (
@@ -318,7 +323,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                       <input
                         value={name}
                         onChange={(e) => setName(e.target.value.slice(0, 20))}
-                        placeholder="napr. Obývačka, Telefón..."
+                        placeholder={t('online.name.placeholder')}
                         autoFocus
                         className="w-full ks-card px-3 py-2.5 rounded-sm ks-cream bg-transparent border ks-border-sub outline-none text-sm"
                       />
@@ -333,7 +338,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                   disabled={busy || !joinCode.trim()}
                   className="ks-gold-bg w-full py-2.5 rounded-sm ks-mono font-bold ks-press disabled:opacity-50 text-sm"
                 >
-                  {busy ? 'Pripájam...' : 'PRIPOJIŤ SA'}
+                  {busy ? t('online.joining') : t('online.join')}
                 </button>
               </div>
             </div>
@@ -342,10 +347,10 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
               <div className="px-4 py-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <Info size={16} className="ks-muted" />
-                  <h3 className="ks-cream font-semibold">Vytvoriť novú miestnosť</h3>
+                  <h3 className="ks-cream font-semibold">{t('online.create.title')}</h3>
                 </div>
                 <p className="ks-muted text-xs leading-relaxed">
-                  Toto vytvorí nový kód miestnosti pre synchronizáciu aktuálnej hry, archívu a skinu.
+                  {t('online.create.desc')}
                 </p>
                 {createErr && <p className="text-red-400 text-xs">{createErr}</p>}
                 <button
@@ -353,7 +358,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                   disabled={busy}
                   className="border ks-border-sub w-full py-2.5 rounded-sm ks-mono font-bold ks-press disabled:opacity-50 text-sm ks-gold"
                 >
-                  {busy ? 'Vytváram...' : 'VYTVORIŤ MIESTNOSŤ'}
+                  {busy ? t('online.creating') : t('online.create')}
                 </button>
               </div>
             </div>
@@ -366,21 +371,21 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
               <div className="flex items-center justify-between px-4 py-2 border-b ks-border-sub">
                 <div className="flex items-center gap-2 ks-muted text-xs ks-mono">
                   <Wifi size={13} />
-                  AKTÍVNA MIESTNOSŤ
+                  {t('online.activeRoom')}
                 </div>
                 <div className={`flex items-center gap-1.5 text-xs ks-mono ${status === 'error' ? 'text-red-400' : 'text-green-400'}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${status === 'error' ? 'bg-red-400' : 'bg-green-400'}`} />
-                  {status === 'error' ? 'CHYBA' : 'ONLINE'}
+                  {status === 'error' ? t('online.errorCaps') : t('online.onlineCaps')}
                 </div>
               </div>
 
               <div className="px-4 py-6 text-center">
                 <div className="ks-gold ks-mono text-5xl font-bold tracking-widest mb-2">{roomId}</div>
-                <div className="ks-muted text-xs">Zdieľaj tento kód s druhým zariadením</div>
+                <div className="ks-muted text-xs">{t('online.share')}</div>
                 {useName && name.trim() && (
                   <div className="mt-3 flex items-center justify-center gap-1.5 ks-muted text-xs">
                     <User size={12} />
-                    <span>Toto zariadenie: <span className="ks-cream font-semibold">{name.trim()}</span></span>
+                    <span>{t('online.thisDevice')}<span className="ks-cream font-semibold">{name.trim()}</span></span>
                   </div>
                 )}
               </div>
@@ -391,21 +396,21 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                   className="w-full flex items-center justify-center gap-2 py-3 ks-press ks-muted text-sm border-b ks-border-sub"
                 >
                   {copied ? <Check size={16} className="text-green-400" /> : <Copy size={16} />}
-                  {copied ? 'Skopírované!' : 'Kopírovať kód'}
+                  {copied ? t('online.copied') : t('online.copy')}
                 </button>
                 <button
                   onClick={handleDisconnect}
                   className="w-full flex items-center justify-center gap-2 py-2.5 ks-press ks-muted text-xs"
                 >
                   <LogOut size={14} />
-                  Odhlásiť sa
+                  {t('online.logout')}
                 </button>
                 <button
                   onClick={handleDeleteRoom}
                   className={`w-full flex items-center justify-center gap-2 py-2.5 ks-press text-xs rounded-sm border ${deleteArmed ? 'border-red-700/70 bg-red-950/40 ks-text-accent' : 'border-transparent ks-muted'}`}
                 >
                   <Trash2 size={14} />
-                  {deleteArmed ? 'Ťukni znova: zmazať miestnosť pre všetkých' : 'Zmazať miestnosť a jej údaje'}
+                  {deleteArmed ? t('online.delete.armed') : t('online.delete')}
                 </button>
                 {deleteErr && <div className="text-xs ks-text-accent text-center">{deleteErr}</div>}
               </div>
@@ -428,8 +433,8 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
                 >
                   <MessageCircle size={18} className="ks-gold" />
                   <div className="flex-1 text-left">
-                    <div className="ks-cream text-sm font-semibold">Chat miestnosti</div>
-                    <div className="ks-muted text-xs">Správy pre všetkých v miestnosti</div>
+                    <div className="ks-cream text-sm font-semibold">{t('online.chat.title')}</div>
+                    <div className="ks-muted text-xs">{t('online.chat.sub')}</div>
                   </div>
                   {(() => {
                     const msgs = (() => { try { return JSON.parse(roomState?.chatMessages || '[]'); } catch { return []; } })();
@@ -444,8 +449,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
         <div className="mt-auto ks-card border ks-border-sub rounded-sm px-4 py-4 flex gap-3">
           <Info size={18} className="ks-muted flex-shrink-0 mt-0.5" />
           <p className="ks-muted text-sm leading-relaxed">
-            Synchronizuje sa aktuálna hra, archív hier a aktívny skin v reálnom čase cez Firebase.
-            Každé zariadenie hrá lokálne.
+            {t('online.footer')}
           </p>
         </div>
       </div>

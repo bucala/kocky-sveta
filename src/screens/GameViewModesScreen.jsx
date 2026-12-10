@@ -1,21 +1,17 @@
 ﻿import React from 'react';
 import { Header } from '../components/ui.jsx';
 import { SKIN_PRESETS } from '../constants/skins.js';
+import { useT } from '../lib/i18n.js';
 
 export function GameViewModesScreen({ onBack, selectedMode, onChangeMode, selectedSkin }) {
-  const options = [
-    { id: 'basic', title: 'Klasický', desc: 'Tabuľka hore a zapisovanie bodov pod ňou.' },
-    { id: 'basicSimplified', title: 'Klasický zjednodušený', desc: 'Iba mená a aktuálne skóre vo veľkom, bez tabuľky kôl. Zapisovanie zostáva.' },
-    { id: 'observer', title: 'Pozorovateľ', desc: 'Veľký živý prehľad skóre pre obrazovku alebo TV.' },
-    { id: 'observerSimplified', title: 'Pozorovateľ zjednodušený', desc: 'Iba mená a skóre vo veľkom na celú obrazovku. Graf priebehu na vyžiadanie — tlačidlo v hornej lište.' },
-    { id: 'recorder', title: 'Zapisovateľ', desc: 'Jednoduché veľké ovládanie pre rýchly zápis bodov.' },
-    { id: 'combined', title: 'Kombinovaný', desc: 'Veľké skóre všetkých hráčov aj s cieľom a pod ním karta, kto je na ťahu. Bez zapisovania – ideálne pre TV pri inom zapisovateľovi.' },
-  ];
+  const t = useT();
+  const options = ['basic', 'basicSimplified', 'observer', 'observerSimplified', 'recorder', 'combined']
+    .map(id => ({ id, title: t(`settings.viewmode.${id}`), desc: t(`viewmodes.${id}.desc`) }));
   const skin = SKIN_PRESETS[selectedSkin] || SKIN_PRESETS.classic;
 
   return (
     <div className="min-h-screen ks-fade pb-8" style={{ background: skin.bg }}>
-      <Header title="Zobrazenie hry" onBack={onBack} />
+      <Header title={t('viewmodes.title')} onBack={onBack} />
       <div className="p-4 max-w-2xl mx-auto space-y-3">
         {options.map((opt) => (
           <button key={opt.id} onClick={() => onChangeMode(opt.id)} className={`ks-card w-full p-4 rounded-sm text-left ks-press border ${selectedMode === opt.id ? 'border-amber-500/70 bg-amber-900/10' : 'ks-border-sub'}`}>
@@ -89,7 +85,7 @@ export function GameViewModesScreen({ onBack, selectedMode, onChangeMode, select
                     </div>
                   )}
                 </div>
-                {selectedMode === opt.id ? <div className="ks-gold ks-mono text-[10px] text-right mt-1">AKTÍVNE</div> : <div className="h-[14px] mt-1" />}
+                {selectedMode === opt.id ? <div className="ks-gold ks-mono text-[10px] text-right mt-1">{t('ui.active.n')}</div> : <div className="h-[14px] mt-1" />}
               </div>
             </div>
           </button>
