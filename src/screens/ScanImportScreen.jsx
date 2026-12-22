@@ -248,7 +248,7 @@ export function ScanImportScreen({ onBack, onImport }) {
     return (
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
-          <button onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
+          <button aria-label={t('back')} onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
           <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.title')}</h1>
         </div>
 
@@ -333,7 +333,7 @@ export function ScanImportScreen({ onBack, onImport }) {
     return (
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
-          <button onClick={reset} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
+          <button aria-label={t('back')} onClick={reset} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
           <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.scanning')}</h1>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center gap-6 px-6">
@@ -359,7 +359,7 @@ export function ScanImportScreen({ onBack, onImport }) {
     return (
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
-          <button onClick={reset} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
+          <button aria-label={t('back')} onClick={reset} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
           <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('scan.review')}</h1>
           <button onClick={reset} className="ks-press p-1.5 border ks-border-sub rounded-sm">
             <RefreshCw size={14} className="ks-muted" />

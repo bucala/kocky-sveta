@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useState } from 'react';
-import { Crown, Diamond, Dice5, Flame, Leaf, Shield, Skull, Sparkles, Star, WandSparkles, Zap } from 'lucide-react';
+import { Crown, Diamond, Dice2, Dice5, Dice6, Flame, Leaf, Shield, Skull, Sparkles, Star, WandSparkles, Zap } from 'lucide-react';
 
 function Owl() {
   return (
@@ -16,6 +16,7 @@ function Owl() {
 
 // Stable, bounded vector scenes: no timers or per-frame React updates.
 const THEMES = {
+  classic: { glyphs: [Dice5, Dice2, Dice6], scene: 'table' },
   forest: { glyphs: [Leaf, Dice5, Sparkles], scene: 'forest' },
   royal: { glyphs: [Crown, Shield, Diamond, Dice5], scene: 'royal' },
   parchment: { glyphs: [Dice5, Star], scene: 'dice' },

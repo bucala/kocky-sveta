@@ -79,7 +79,7 @@ export function RulesContent({ rules, compact = false }) {
               </div>
             </div>
             <p className="ks-muted text-sm leading-snug mb-2">{ruleText(rule, lang).description}</p>
-            <DiceRow dice={rule.dice} size={compact ? 20 : 24} />
+            <DiceRow dice={rule.dice} size={compact ? 24 : 30} />
           </div>
         </div>
       ))}
@@ -322,7 +322,7 @@ export function RuleEditCard({ rule, isEditing, onEdit, onUpdate, onRemove }) {
             {rule.type === 'select' ? optionText(rule.selected, lang) : t('rules.pointsN', { n: rule.points })}
           </div>
         </div>
-        <DiceRow dice={rule.dice?.slice(0, 6)} size={18} />
+        <DiceRow dice={rule.dice?.slice(0, 6)} size={22} />
         <button aria-label={t('edit')} onClick={(e) => { e.stopPropagation(); onEdit(); }} className="ks-press ks-gold p-1">
           <Pencil size={16} />
         </button>

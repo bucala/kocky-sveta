@@ -39,6 +39,8 @@ import { DEFAULT_EXTENSIONS, hapticFeedback, MILESTONE_VALUES, PLAYER_COLORS } f
 import { LangContext, useT, useLang, numberLocale, translate } from './lib/i18n.js';
 import { Confetti } from './components/Confetti.jsx';
 import { BrawlBackground } from './components/BrawlBackground.jsx';
+import { ScoreBurst } from './components/ScoreBurst.jsx';
+import { WinnerStage } from './components/WinnerStage.jsx';
 import { version as APP_VERSION } from '../package.json';
 import { SKIN_PRESETS, FONT_PRESETS, skinVarsCss } from './constants/skins.js';
 import { useFocusTrap } from './hooks/useFocusTrap.js';
@@ -260,7 +262,7 @@ export default function App() {
   // Šípky presúvajú focus naprieč celou obrazovkou (funguje globálne, bez
   // potreby upravovať jednotlivé screens); po zmene `view` sa focus resetuje
   // na prvý dostupný prvok danej obrazovky.
-  useDpadNavigation(true, view);
+  useDpadNavigation(true, loaded ? view : 'loading');
   // Rozlíši TV/klávesnicové ovládanie od dotyku/myši — riadi viditeľnosť
   // focus ringu v app.css (nesmie rušiť bežných mobilných používateľov).
   useInputModality();
@@ -1377,7 +1379,7 @@ function startTournament(players, targetScore) {
       <style>{`:root { --ks-popup-offset: ${POPUP_CONFIG.VERTICAL_OFFSET}; --ks-popup-opacity: ${POPUP_CONFIG.OPACITY}; }`}</style>
       {/* vlastné dialógy (showAlert/showConfirm) – vo vnútri skinu, aby dedili jeho farby */}
       <DialogHost />
-      {selectedSkin !== 'classic' && motionEnabled && <BrawlBackground skin={selectedSkin} />}
+      {motionEnabled && <BrawlBackground skin={selectedSkin} />}
       <div className="ks-app-content">
 
       {view === 'menu' && (
@@ -2336,7 +2338,8 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
   // Karta „na ťahu“ – spoločná pre Zapisovateľa a Kombinovaný režim.
   const turnCard = (
           <div
-            className="ks-card-prom ks-current-player-frame rounded-sm p-4 mb-2"
+            key={currentPlayer}
+            className="ks-card-prom ks-current-player-frame ks-turn-card rounded-sm p-4 mb-2"
             style={{ '--ks-current-player-color': currentPlayerColor }}
             aria-current="true"
           >
@@ -2519,7 +2522,8 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           </div>
         </div>
       ) : (
-      <>
+      <div className="ks-basic-layout">
+      <div className="ks-basic-board">
       <div className="px-3 pt-3">
         {isBasicSimplified ? (
           <BigScoreDisplay players={players} totals={totals} highlightPlayer={currentPlayer}
@@ -2534,7 +2538,8 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
 
       <div className="px-4 mt-4">
         <div
-          className="ks-card-prom ks-current-player-frame rounded-sm p-4"
+          key={currentPlayer}
+          className="ks-card-prom ks-current-player-frame ks-turn-card rounded-sm p-4"
           style={{ '--ks-current-player-color': currentPlayerColor }}
           aria-current="true"
         >
@@ -2571,6 +2576,9 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
         </div>
       </div>
 
+      </div>
+
+      <div className="ks-basic-input">
       {/* PROMINENTNÁ KARTA — pripisované body + commit */}
       <div className="px-4 mt-4">
             <div className="ks-card-prom rounded-sm p-4">
@@ -2675,7 +2683,8 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
         <GoldButton onClick={() => setShowStandings(true)} icon={TrendingUp} variant="ghost">{t('game.progress')}</GoldButton>
         <GoldButton onClick={() => setShowrules(true)} icon={ScrollText} variant="ghost">{t('game.rules')}</GoldButton>
       </div>
-      </>
+      </div>
+      </div>
       )}
 
       {toast && <Toast {...toast} onClose={() => setToast(null)} />}
@@ -2735,6 +2744,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
       )}
 
       {/* Konfety */}
+      <ScoreBurst rounds={rounds} players={players} enabled={motionEnabled && funnyWindowsDisplayMode !== 'suppressed'} />
       <Confetti active={!!(winnerCelebration && extensions.confetti && motionEnabled)} skin={selectedSkin} />
 
       {/* Míľnik flash */}
@@ -2753,61 +2763,28 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
       {/* VÍŤAZSTVO / REMÍZA — celoobrazovkové, nezávisle na queue */}
       {winnerCelebration && funnyWindowsDisplayMode === 'standard' && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center px-6 ks-overlay-bg ks-dark-overlay" style={{ background: 'var(--ks-overlay-dark, radial-gradient(circle at center, rgba(120,80,40,0.95), rgba(14,12,10,0.98)))' }}>
-          {extensions.dramaticWinner ? (
-            <div className="relative z-10 text-center max-w-md">
-              <div className="ks-dramatic-win text-8xl mb-4" style={{ display: 'inline-block' }}>
-                {winnerCelebration.isDraw ? '👑👑' : '🏆'}
-              </div>
-              <div className="ks-mono ks-gold text-sm mb-2 tracking-[0.3em]">
-                {winnerCelebration.isDraw ? t('win.drawDot', { n: winnerCelebration.winnerArr.length }) : t('win.winnerDot')}
-              </div>
-              <div className="ks-dramatic-name ks-display font-bold ks-cream leading-tight px-2"
-                   style={{ fontSize: 'clamp(2rem, 8vw, 3.5rem)', textShadow: '0 4px 32px rgba(212,184,106,0.6), 0 0 60px rgba(212,184,106,0.3)' }}>
-                {winnerCelebration.winnerArr.map(idx => players[idx]).join(' & ')}
-              </div>
-              <div className="ks-mono ks-gold text-base mt-3 opacity-80">
-                {t('archive.pts', { n: winnerCelebration.winnerArr.map(idx => fmtNum(totals[idx] || 0)).join(' / ') })}
-              </div>
-            </div>
-          ) : (
-            <div className="ks-funny relative z-10 text-center max-w-md">
-              <div className="text-7xl mb-3 ks-funny-emoji">{winnerCelebration.isDraw ? '👑👑' : '👑'}</div>
-              <div className="ks-mono ks-gold text-xs mb-3 tracking-widest">
-                {winnerCelebration.isDraw ? t('win.drawDash', { n: winnerCelebration.winnerArr.length }) : t('win.winnerCaps')}
-              </div>
-              <div className="ks-display text-4xl font-bold ks-cream leading-tight px-2 mb-2">
-                {winnerCelebration.isDraw ? t('win.winners') : t('win.winner')}
-              </div>
-              <div className="ks-body ks-cream text-base mb-1 leading-snug">
-                {winnerCelebration.winnerArr.map(idx =>
-                  `${players[idx]} (${fmtNum(totals[idx] || 0)})`
-                ).join(', ')}
-              </div>
-            </div>
-          )}
+          <WinnerStage
+            names={winnerCelebration.winnerArr.map(idx => players[idx])}
+            points={t('archive.pts', { n: winnerCelebration.winnerArr.map(idx => fmtNum(totals[idx] || 0)).join(' / ') })}
+            label={winnerCelebration.isDraw ? t('win.drawDot', { n: winnerCelebration.winnerArr.length }) : t('win.winnerDot')}
+            isDraw={winnerCelebration.isDraw}
+            dramatic={extensions.dramaticWinner}
+          />
         </div>
       )}
       {winnerCelebration && funnyWindowsDisplayMode === 'simplified' && (
         <SimplifiedResult
           kind={winnerCelebration.isDraw ? 'draw' : 'victory'}
-          title={winnerCelebration.isDraw
-            ? t('win.winnersN', { n: winnerCelebration.winnerArr.length })
-            : t('win.winner')}
-          subtitle={winnerCelebration.winnerArr.map(idx =>
-            `${players[idx]} (${fmtNum(totals[idx] || 0)})`
-          ).join(', ')}
+          title={winnerCelebration.winnerArr.map(idx => players[idx]).join(' & ')}
+          subtitle={t('archive.pts', { n: winnerCelebration.winnerArr.map(idx => fmtNum(totals[idx] || 0)).join(' / ') })}
           onClose={() => {}}
         />
       )}
       {winnerCelebration && funnyWindowsDisplayMode === 'suppressed' && (
         <SimplifiedResult
           kind={winnerCelebration.isDraw ? 'draw' : 'victory'}
-          title={winnerCelebration.isDraw
-            ? t('win.winnersN', { n: winnerCelebration.winnerArr.length })
-            : t('win.winner')}
-          subtitle={winnerCelebration.winnerArr.map(idx =>
-            `${players[idx]} (${fmtNum(totals[idx] || 0)})`
-          ).join(', ')}
+          title={winnerCelebration.winnerArr.map(idx => players[idx]).join(' & ')}
+          subtitle={t('archive.pts', { n: winnerCelebration.winnerArr.map(idx => fmtNum(totals[idx] || 0)).join(' / ') })}
           onClose={() => {}}
         />
       )}

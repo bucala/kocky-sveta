@@ -37,7 +37,7 @@ export function PlayerStatsScreen({ tournaments, onBack }) {
     return (
       <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
-          <button onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
+          <button aria-label={t('back')} onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
           <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('stats.title')}</h1>
         </div>
         <div className="flex-1 flex items-center justify-center">
@@ -58,7 +58,7 @@ export function PlayerStatsScreen({ tournaments, onBack }) {
     <div className="min-h-screen flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-3 border-b ks-border-sub">
-        <button onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
+        <button aria-label={t('back')} onClick={onBack} className="ks-press p-1"><ChevronLeft size={22} className="ks-gold" /></button>
         <h1 className="ks-display ks-gold text-2xl font-bold flex-1">{t('stats.title')}</h1>
         <div className="ks-mono ks-muted text-xs">{t('stats.playersN', { n: stats.length })}</div>
       </div>

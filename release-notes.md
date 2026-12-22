@@ -1,3 +1,13 @@
+## Čo je nové v 1.8.0
+
+- 🎲 Skutočné 3D kocky v menu, ťukni a hoď. Každý skin má vlastné.
+- ✨ Pripísané body vyletia nad stolom vo farbe hráča.
+- 👑 Nová oslava víťaza.
+- 📺 Na TV a tablete naležato je celá hra na jednej obrazovke.
+- 🔢 Čitateľnejšie číslice a väčšie skóre v kombinovanom režime.
+
+---
+
 ## Čo je nové v 1.7.6
 
 - 🇬🇧 Celá aplikácia aj po anglicky vrátane dialógov a čísel.

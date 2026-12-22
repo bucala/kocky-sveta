@@ -69,10 +69,15 @@ export function BigScoreDisplay({ players, totals, highlightPlayer, target, exte
         return (
           <div
             key={i}
-            className={`relative ks-card rounded-sm ${cardPad} flex flex-col items-center justify-center text-center ${fill ? 'gap-0.5 overflow-hidden min-h-0' : 'gap-2'} transition-colors ${
+            className={`relative ks-card ks-score-card rounded-sm ${cardPad} flex flex-col items-center justify-center text-center ${fill ? 'gap-0.5 overflow-hidden min-h-0' : 'gap-2'} transition-colors ${
               isCurrent ? 'ks-current-player-frame' : 'border ks-border-sub'
             }`}
-            style={isCurrent ? { '--ks-current-player-color': color } : undefined}
+            style={{
+              '--ks-card-color': color,
+              // hladina v karte = koľko chýba do cieľa
+              '--ks-level': target ? Math.min(1, Math.max(0, t / target)) : 0,
+              ...(isCurrent ? { '--ks-current-player-color': color } : null),
+            }}
             aria-current={isCurrent ? 'true' : undefined}
           >
             {isCurrent && <CurrentPlayerBadge />}
@@ -97,7 +102,7 @@ export function BigScoreDisplay({ players, totals, highlightPlayer, target, exte
                 </span>
               )}
               <span
-                className="ks-display font-semibold truncate"
+                className="ks-display font-semibold truncate ks-score-card-name"
                 title={p}
                 style={{ fontSize: nameSize, lineHeight: 1.1, color: playerTextColor(i) }}
               >
@@ -105,13 +110,13 @@ export function BigScoreDisplay({ players, totals, highlightPlayer, target, exte
               </span>
             </div>
             <div
-              className="ks-display font-bold leading-none"
+              className="ks-display font-bold leading-none ks-score-card-value"
               style={{ fontSize: scoreSize, color: playerTextColor(i) }}
             >
               {t.toLocaleString(locale)}
             </div>
             {showTarget && target ? (
-              <div className="ks-mono ks-muted" style={{ fontSize: 'clamp(10px, 1.2vw, 14px)' }}>
+              <div className="ks-mono ks-muted" style={{ fontSize: 'clamp(13px, 1.4vw, 18px)' }}>
                 / {target.toLocaleString(locale)}
               </div>
             ) : null}

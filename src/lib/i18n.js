@@ -280,7 +280,7 @@ const T = {
     'stats.winsN': '{n}× víťaz',
     'stats.drawsN': ' · {n}× remíza',
     'stats.winRate': 'ÚSPEŠNOSŤ',
-    'stats.winRate.sub': '{wins} výhier, {draws} remíz',
+    'stats.winRate.sub': 'Výhry {wins} · remízy {draws}',
     'stats.avgScore': 'PRIEM. SKÓRE',
     'stats.avgScore.sub': 'bodov za hru',
     'stats.avgRound': 'PRIEM. HOD',
@@ -446,8 +446,10 @@ const T = {
 
     // Hlavné menu a nový turnaj – počty a ciele
     'menu.players.one': '{n} hráč',
+    'menu.players.few': '{n} hráči',
     'menu.players.other': '{n} hráčov',
     'menu.archive.count.one': '{n} uložený turnaj',
+    'menu.archive.count.few': '{n} uložené turnaje',
     'menu.archive.count.other': '{n} uložených turnajov',
     'newt.target.short': 'Krátka hra',
     'newt.target.classic': 'Klasická hra',
@@ -1043,8 +1045,10 @@ const T = {
 
     // Main menu and new tournament – counts and targets
     'menu.players.one': '{n} player',
+    'menu.players.few': '{n} players',
     'menu.players.other': '{n} players',
     'menu.archive.count.one': '{n} saved tournament',
+    'menu.archive.count.few': '{n} saved tournaments',
     'menu.archive.count.other': '{n} saved tournaments',
     'newt.target.short': 'Short game',
     'newt.target.classic': 'Classic game',
@@ -1210,6 +1214,11 @@ export function translate(lang, key, vars) {
 export function useT() {
   const lang = useContext(LangContext);
   return (key, vars) => translate(lang, key, vars);
+}
+
+// Tvar podľa počtu: 1 turnaj, 2–4 turnaje, 5 a viac turnajov
+export function pluralKey(base, n) {
+  return `${base}.${n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'other'}`;
 }
 
 // Formátovanie čísel podľa jazyka (1 000 vs 1,000)
