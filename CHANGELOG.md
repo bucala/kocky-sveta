@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pripísané body nad stolom** (`ScoreBurst.jsx`): po zápise vyletí hodnota vo farbe hráča, od 1 000 bodov s kockami, penalizácia červeno. Funguje aj na zariadeniach, ktoré hru len sledujú online. Pri čiarke, vrátení zápisu, vypnutých animáciách a v režime „Potlačený“ sa nezobrazí.
 - **Oslava víťaza** (`WinnerStage.jsx`): lúče, vlastná koruna, meno víťaza ako hlavný text. Dĺžka oslavy ani uloženie do archívu sa nemenia. Rozšírenie „Dramatický výsledok“ pridáva výraznejší nástup.
 - **Úroveň efektov** (Vizuál, Zvuky a Skiny): Automaticky / Plné / Úsporné. Automatika prepne na úsporné pri pamäti do 2 GB, najviac 2 jadrách alebo keď obraz po štarte trhá. Úsporné efekty nemajú pohyblivé pozadie, nekonečné animácie, filtre ani žiary a konfiet je menej.
-- Samostatný prepínač „Animované pozadie“. Kocky už nie sú súčasťou pozadia skinov.
+- Samostatné prepínače „Animované pozadie“ a „Herné efekty“ (body nad stolom, žiara hráča, záblesky, lúče víťaza), **oba predvolene vypnuté**. Kocky už nie sú súčasťou pozadia skinov.
 - Prstenec svetla pri zápise od 1 000 bodov a pri výhre, červený záblesk pri penalizácii.
 
 ### Zmenené (Changed)

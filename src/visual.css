@@ -197,7 +197,7 @@
   .ks-dice-hero { zoom: 2.1; }
 }
 
-/* ── Úsporné efekty pre slabý hardvér ────────────────────────────────────────
+/* ── Úsporné efekty: slabý hardvér alebo vypnuté „Herné efekty“ ──────────────
    Bez nekonečných animácií, filtrov, rozmazania a žiar. Ostáva to, čo hráčovi
    niečo hovorí: pripísané body, zmena hráča, oslava víťaza s menej konfetami. */
 [data-effects="lite"]::before { background: radial-gradient(95% 62% at 50% -6%, color-mix(in srgb, var(--ks-accent) var(--ks-lamp), transparent), transparent 72%); }
@@ -205,7 +205,7 @@
 [data-effects="lite"] .ks-press { transition: transform 0.08s ease !important; }
 [data-effects="lite"] .ks-press:active { filter: none !important; }
 [data-effects="lite"] .backdrop-blur, [data-effects="lite"] .backdrop-blur-sm { -webkit-backdrop-filter: none; backdrop-filter: none; }
-[data-effects="lite"] :is(.ks-menu-list > *, .ks-funny-orb, .ks-funny-emoji, .ks-pulse, .ks-win-rays, .ks-win-crowns, .ks-win-dice > *, .ks-dice-hero *) { animation: none !important; }
+[data-effects="lite"] :is(.ks-menu-list > *, .ks-funny-orb, .ks-funny-emoji, .ks-pulse, .ks-win-rays, .ks-win-crowns, .ks-win-dice > *) { animation: none !important; }
 [data-effects="lite"] .ks-turn-card::after { display: none; }
 [data-effects="lite"] .ks-cta::after, [data-effects="lite"] :is(.ks-burst-die, .ks-burst-ring, .ks-win-ring, .ks-burst-alarm) { display: none; }
 [data-effects="lite"] :is(.ks-burst-value, .ks-win-name) { text-shadow: none; }

@@ -23,12 +23,16 @@ describe('úroveň efektov', () => {
 });
 
 describe('predvolené rozšírenia', () => {
-  it('konfety, kocky a pozadie sú zapnuté', () => {
-    expect(DEFAULT_EXTENSIONS).toMatchObject({ confetti: true, menuDice: true, background: true });
+  it('konfety a kocky sú zapnuté, pozadie a herné efekty vypnuté', () => {
+    expect(DEFAULT_EXTENSIONS).toMatchObject({ confetti: true, menuDice: true, background: false, gameEffects: false });
   });
   it('staré uložené nastavenie dostane konfety raz, ostatné voľby ostanú', () => {
     const migrated = loadExtensions({ confetti: false, leaderCrown: true });
     expect(migrated).toMatchObject({ confetti: true, leaderCrown: true, menuDice: true });
     expect(loadExtensions({ ...migrated, confetti: false }).confetti).toBe(false);
+    expect(loadExtensions({ ...migrated, background: true, gameEffects: true })).toMatchObject({ background: true, gameEffects: true });
+  });
+  it('skúšobné zostavenie: pozadie sa vypne, vypnuté konfety ostanú vypnuté', () => {
+    expect(loadExtensions({ _v: 2, background: true, confetti: false })).toMatchObject({ background: false, confetti: false });
   });
 });

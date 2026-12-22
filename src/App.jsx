@@ -1377,7 +1377,7 @@ function startTournament(players, targetScore) {
 
   return (
     <LangContext.Provider value={lang}>
-    <div className={`ks-app-shell ks-bg min-h-screen ks-cream ks-body ${view === 'tournament' && ['observer', 'observerSimplified'].includes(tournamentViewMode) ? 'ks-app-viewer' : ''}`} data-skin={selectedSkin} data-animations={motionEnabled ? 'on' : 'off'} data-effects={effectsLevel} style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
+    <div className={`ks-app-shell ks-bg min-h-screen ks-cream ks-body ${view === 'tournament' && ['observer', 'observerSimplified'].includes(tournamentViewMode) ? 'ks-app-viewer' : ''}`} data-skin={selectedSkin} data-animations={motionEnabled ? 'on' : 'off'} data-effects={extensions.gameEffects ? effectsLevel : 'lite'} style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
       <style>{skinVarsCss(selectedSkin, selectedFont)}</style>
       <style>{`:root { --ks-popup-offset: ${POPUP_CONFIG.VERTICAL_OFFSET}; --ks-popup-opacity: ${POPUP_CONFIG.OPACITY}; }`}</style>
       {/* vlastné dialógy (showAlert/showConfirm) – vo vnútri skinu, aby dedili jeho farby */}
@@ -2751,7 +2751,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
       )}
 
       {/* Konfety */}
-      <ScoreBurst rounds={rounds} players={players} enabled={motionEnabled && funnyWindowsDisplayMode !== 'suppressed'} />
+      <ScoreBurst rounds={rounds} players={players} enabled={motionEnabled && extensions.gameEffects && funnyWindowsDisplayMode !== 'suppressed'} />
       <Confetti active={!!(winnerCelebration && extensions.confetti && motionEnabled && funnyWindowsDisplayMode !== 'suppressed')} skin={selectedSkin} lite={liteEffects} />
 
       {/* Míľnik flash */}

@@ -6,10 +6,11 @@ export function playerTextColor(index) {
 }
 
 export const DEFAULT_EXTENSIONS = {
-  _v: 2,
+  _v: 3,
   confetti: true,
   menuDice: true,        // rotujúce kocky v menu, nezávislé od pozadia
-  background: true,      // animované pozadie
+  background: false,     // animované pozadie
+  gameEffects: false,    // body nad stolom, žiara hráča, záblesky, lúče
   effects: 'auto',       // 'auto' | 'full' | 'lite' (lib/effects.js)
   coloredAvatars: false,
   leaderCrown: false,
@@ -24,7 +25,10 @@ export const DEFAULT_EXTENSIONS = {
 // voľba hráča. Také nastavenie ich raz zapne; neskoršie vypnutie už platí.
 export function loadExtensions(stored) {
   const merged = { ...DEFAULT_EXTENSIONS, ...stored };
-  return stored?._v >= 2 ? merged : { ...merged, confetti: true, _v: 2 };
+  const version = stored?._v || 1;
+  if (version < 2) merged.confetti = true;
+  if (version < 3) merged.background = false; // skúšobné zostavenie 1.8.0 ho malo zapnuté
+  return { ...merged, _v: DEFAULT_EXTENSIONS._v };
 }
 
 export const MILESTONE_VALUES = [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000];

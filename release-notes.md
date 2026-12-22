@@ -3,7 +3,7 @@
 - 🎲 Skutočné 3D kocky v menu sa samy prehadzujú, ťukni a hoď. Každý skin má vlastné.
 - 🎉 Konfety pri výhre sú predvolene zapnuté.
 - ⚡ Úsporné efekty pre slabšie telefóny a TV, zapnú sa automaticky.
-- ✨ Pripísané body vyletia nad stolom vo farbe hráča.
+- ✨ Herné efekty: pripísané body vyletia nad stolom vo farbe hráča. Zapneš ich v Nastaveniach, Vizuál, Zvuky a Skiny.
 - 👑 Nová oslava víťaza.
 - 📺 Na TV a tablete naležato je celá hra na jednej obrazovke.
 - 🔢 Čitateľnejšie číslice a väčšie skóre v kombinovanom režime.

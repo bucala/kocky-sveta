@@ -97,7 +97,7 @@ export function DiceHero({ animated = true, lite = false }) {
   }, [animated, lite]);
   const { values: [a, b, c], turns } = state;
   // striedanie dvoch rovnakých animácií spustí poskočenie pri každom hode
-  const toss = animated && turns ? `ks-toss-${turns % 2}` : '';
+  const toss = animated && !lite && turns ? `ks-toss-${turns % 2}` : '';
   return (
     <div className={`ks-dice-hero ${toss} ${animated ? '' : 'ks-dice-still'}`} aria-hidden="true" onPointerDown={animated ? throwDice : undefined}>
       <span className="ks-dice-hero-a"><Die3D value={a} size={62} turns={turns} tiltX={-26} tiltY={32} /></span>

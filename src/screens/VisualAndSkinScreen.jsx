@@ -89,6 +89,8 @@ export function VisualAndSkinScreen({
               enabled={!!extensions.menuDice} onToggle={() => toggle('menuDice')} />
             <ToggleRow compact icon={Image} title={t('visual.bg.title')} subtitle={t(effectsLevel === 'lite' ? 'visual.bg.lite' : 'visual.bg.sub')}
               enabled={!!extensions.background} onToggle={() => toggle('background')} />
+            <ToggleRow compact icon={Sparkles} title={t('visual.game.title')} subtitle={t('visual.game.sub')}
+              enabled={!!extensions.gameEffects} onToggle={() => toggle('gameEffects')} />
             <div className="ks-card p-2.5 rounded-sm">
               <div className="ks-display ks-cream font-semibold text-sm">{t('visual.fx.title')}</div>
               <div className="ks-muted text-xs leading-relaxed mb-2">{t(`visual.fx.now.${effectsLevel}`)}</div>
