@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Po otvorení na telefóne nesvieti rámik okolo „Offline“; na TV je prvý fokus na Pokračovať v turnaji / Nový turnaj.
 - Ovládač TV sa dostane aj do poľa „Vlastná hodnota“ (predtým ho pri niektorých šírkach preskočil).
+- Android build nepadá, keď Maven Central odmietne sťahovanie (429): knižnice sa berú najprv zo zrkadla od Googlu (`android/settings.gradle`).
 - Tlačidlá Späť s ikonou v štatistikách, skene a online majú názov pre čítačku.
 
 ---
