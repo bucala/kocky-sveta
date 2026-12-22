@@ -6,12 +6,12 @@
 ![React](https://img.shields.io/badge/React-18.x-0f172a?style=for-the-badge&logo=react)
 ![Firebase](https://img.shields.io/badge/Firebase-12.x-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Capacitor](https://img.shields.io/badge/Capacitor-6.x-2563eb?style=for-the-badge&logo=capacitor&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-122%2F122%20✓-22c55e?style=for-the-badge)
-![Release](https://img.shields.io/badge/release-v1.7.6-d4b86a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-131%2F131%20✓-22c55e?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v1.8.0-d4b86a?style=for-the-badge)
 
-## 📦 Status: STABILNÝ — v1.7.6
+## 📦 Status: STABILNÝ — v1.8.0
 
-> **Verzia 1.7.6** — dokončená angličtina, oprava podpisu release buildu, navigácia Späť a fokus na TV
+> **Verzia 1.8.0** — vizuálny upgrade: 3D kocky, efekt pripísaných bodov, nová oslava víťaza, hra na TV na jednej obrazovke
 
 ---
 
@@ -50,6 +50,14 @@
 ---
 
 ## 🆕 Changelog
+
+### v1.8.0 — Vizuálny upgrade *(2026-12-22)*
+
+- **Kocky**: vlastné 3D kocky v menu (ťuknutím hodíš) a pri víťazstve, plné kocky v pravidlách; každý skin má svoju farbu kociek
+- **Efekty**: pripísané body vyletia nad stolom vo farbe hráča, nástup a žiara karty hráča na ťahu, lúče a koruna pri víťazstve
+- **Nastavenia**: samostatné prepínače pre rotujúce kocky v menu (zapnuté), animované pozadie a herné efekty (oboje predvolene vypnuté), úroveň efektov Automaticky / Plné / Úsporné pre slabší hardvér, konfety pri výhre predvolene zapnuté
+- **TV a tablet naležato**: tabuľka vľavo, zápis vpravo – celá hra bez skrolovania; menu v dvoch stĺpcoch
+- **Čitateľnosť**: rovnako vysoké číslice (1 už nevyzerá ako I), skóre v kombinovanom režime podľa veľkosti karty
 
 ### v1.7.6 — Angličtina, podpis release, Späť a TV *(2026-12-10)*
 
@@ -344,6 +352,7 @@ src/
 ├── app.css                    — aplikačné štýly
 ├── fonts.css                  — lokálne písma (@fontsource)
 ├── index.css                  — globálne štýly a skiny
+├── visual.css                 — vizuálna vrstva: pozadie, karty, kocky, efekty
 ├── main.jsx                   — entry point + ErrorBoundary + window.storage
 ├── atoms/
 │   ├── ErrorBoundary.jsx      — React Error Boundary
@@ -353,6 +362,9 @@ src/
 │   ├── BrawlBackground.jsx    — animované pozadie pre skiny Aréna a Čarovný pergamen
 │   ├── Confetti.jsx           — canvas confetti animácia
 │   ├── CurrentPlayerBadge.jsx — odznak hráča na ťahu
+│   ├── Dice.jsx               — kocky: plochá, 3D a trojica v menu
+│   ├── ScoreBurst.jsx         — efekt pripísaných bodov
+│   ├── WinnerStage.jsx        — oslava víťaza
 │   ├── Dialogs.jsx            — vlastné dialógy (showAlert / showConfirm)
 │   ├── ProgressChart.jsx      — vlastný SVG graf vývoja skóre
 │   ├── ScoreTable.jsx         — tabuľka skóre (delta / kumulatívny mód)
@@ -500,4 +512,4 @@ Firestore odmietol zápis (napr. bezpečnostné pravidlá). Skontroluj `firestor
 
 ---
 
-**Aktuálna verzia:** 1.7.6
+**Aktuálna verzia:** 1.8.0

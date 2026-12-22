@@ -271,7 +271,7 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
   return (
     <div className="min-h-screen ks-bg ks-cream ks-body flex flex-col">
       <div className="flex items-center gap-3 px-4 pt-[max(14px,env(safe-area-inset-top))] pb-4 border-b ks-border-sub">
-        <button onClick={handleBack} className="ks-press p-2 rounded-sm ks-border-sub border">
+        <button aria-label={t('back')} onClick={handleBack} className="ks-press p-2 rounded-sm ks-border-sub border">
           <ChevronLeft size={20} className="ks-gold" />
         </button>
         <h2 className="ks-display ks-gold text-2xl font-semibold flex-1">{t('online.title')}</h2>

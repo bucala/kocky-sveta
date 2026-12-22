@@ -8,17 +8,11 @@ import React, { useRef } from 'react';
 import { useT, useLang, numberLocale } from '../lib/i18n.js';
 import { useBackHandler } from '../hooks/useBackHandler.js';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
-import {
-  Dice1, Dice2, Dice3, Dice4, Dice5, Dice6,
-  ChevronLeft, X, AlertCircle, AlertTriangle, Check,
-} from 'lucide-react';
-
-const DICE_ICONS = { 1: Dice1, 2: Dice2, 3: Dice3, 4: Dice4, 5: Dice5, 6: Dice6 };
+import { ChevronLeft, X, AlertCircle, AlertTriangle, Check } from 'lucide-react';
+import { Die } from './Dice.jsx';
 
 export function DiceIcon({ value, size = 28 }) {
-  const Icon = DICE_ICONS[value];
-  if (!Icon) return null;
-  return <Icon size={size} strokeWidth={1.5} />;
+  return <Die value={value} size={size} />;
 }
 
 export function DiceRow({ dice, size = 24 }) {
@@ -38,7 +32,7 @@ export function DiceRow({ dice, size = 24 }) {
 export function GoldButton({ children, onClick, disabled, className = '', icon: Icon, variant = 'gold' }) {
   const base = 'ks-press ks-mono px-5 py-3 rounded-sm flex items-center justify-center gap-2 font-semibold tracking-wider';
   const styles = {
-    gold:    'ks-gold-bg hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed ks-text-on-accent',
+    gold:    'ks-gold-bg ks-cta hover:brightness-110 disabled:opacity-30 disabled:cursor-not-allowed ks-text-on-accent',
     outline: 'border ks-border-accent ks-gold hover:bg-amber-900/20 disabled:opacity-30 disabled:cursor-not-allowed',
     ghost:   'ks-cream hover:bg-stone-800/50 disabled:opacity-30',
     danger:  'border border-red-900/60 ks-text-accent hover:bg-red-950/40 disabled:opacity-30',
@@ -158,9 +152,10 @@ export function SkinSelector({ selectedSkin, onSkinChange }) {
               </div>
             </div>
             <div className="mt-auto w-full grid items-end" style={{ gridTemplateColumns: '1fr auto', columnGap: '12px', rowGap: '4px' }}>
-              <div className="rounded-[4px] shrink-0" style={{ width: 38, height: 38, background: accent, gridColumn: '2', gridRow: '1 / 3' }} />
+              <div data-skin={skin.id} className="ks-die-scope shrink-0" style={{ gridColumn: '2', gridRow: '1 / 3' }}><Die value={5} size={40} /></div>
               <div className="flex items-center gap-1.5 w-full">
                 <div className="rounded-[3px] border border-white/10 flex-1" style={{ height: 15, background: bgSoft }} />
+                <div className="rounded-[3px] flex-1" style={{ height: 15, background: accent }} />
                 <div className="rounded-[3px] flex-1" style={{ height: 15, background: accent2 }} />
               </div>
             </div>

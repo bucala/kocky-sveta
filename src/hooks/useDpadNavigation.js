@@ -31,7 +31,7 @@ function rectCenter(rect) {
 }
 
 function findNext(current, direction, candidates) {
-  const fromRect = current ? current.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+  const fromRect = current ? current.getBoundingClientRect() : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
   const fromCenter = rectCenter(fromRect);
 
   let best = null;
@@ -39,7 +39,8 @@ function findNext(current, direction, candidates) {
 
   for (const el of candidates) {
     if (el === current) continue;
-    const center = rectCenter(el.getBoundingClientRect());
+    const rect = el.getBoundingClientRect();
+    const center = rectCenter(rect);
     const dx = center.x - fromCenter.x;
     const dy = center.y - fromCenter.y;
 
@@ -53,8 +54,14 @@ function findNext(current, direction, candidates) {
     }
     if (!valid) continue;
 
-    // Priečny posun váži viac, aby navigácia zostávala pokiaľ možno "v riadku/stĺpci"
-    const score = primary + cross * 2.5;
+    // Priečny posun váži viac, aby navigácia zostávala pokiaľ možno "v riadku/stĺpci".
+    // Ak sa prvky priečne prekrývajú, sú susedia: rozdiel stredov rozhoduje len
+    // pri zhode (široké pole „Vlastná hodnota“ pod úzkymi tlačidlami).
+    const vertical = direction === 'up' || direction === 'down';
+    const overlap = vertical
+      ? Math.min(rect.right, fromRect.right) - Math.max(rect.left, fromRect.left)
+      : Math.min(rect.bottom, fromRect.bottom) - Math.max(rect.top, fromRect.top);
+    const score = primary + cross * (overlap > 4 ? 0.25 : 2.5);
     if (score < bestScore) {
       bestScore = score;
       best = el;
@@ -115,7 +122,8 @@ export function useDpadNavigation(enabled = true, resetKey) {
       const active = document.activeElement;
       const activeIsValid = active && isElementVisible(active) && candidates.includes(active);
       if (!activeIsValid && candidates.length > 0) {
-        candidates[0].focus();
+        // obrazovka môže určiť hlavnú akciu (napr. Pokračovať v turnaji)
+        (candidates.find((el) => el.hasAttribute('data-autofocus')) || candidates[0]).focus();
       }
     }, 80);
     return () => clearTimeout(id);

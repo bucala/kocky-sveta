@@ -70,10 +70,8 @@
 .ks-scene-brawl { color: #c8a0ff; --ks-scene-opacity: 0.3; }
 .ks-scene-energy { color: #a1f4ff; --ks-scene-opacity: 0.32; }
 .ks-theme-particle { position: absolute; top: 100%; width: var(--ks-particle-size); height: var(--ks-particle-size); opacity: 0; animation: ks-theme-rise var(--ks-particle-duration) var(--ks-particle-delay) linear infinite; }
-.ks-theme-glyph { display: block; width: 100%; height: 100%; animation: ks-glyph-drift 6s ease-in-out infinite alternate; }
+.ks-theme-glyph { display: block; width: 100%; height: 100%; }
 .ks-theme-glyph svg { width: 100%; height: 100%; }
-.ks-theme-particle:nth-child(3n) .ks-theme-glyph { animation-delay: -2s; }
-.ks-theme-particle:nth-child(3n + 1) .ks-theme-glyph { animation-delay: -4s; }
 .ks-theme-aura { position: absolute; width: min(65vw, 700px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, currentColor, transparent 66%); opacity: 0.045; animation: ks-aura-breathe 12s ease-in-out infinite alternate; }
 .ks-theme-aura-first { left: -18%; top: 8%; }
 .ks-theme-aura-second { right: -18%; bottom: -15%; animation-delay: -6s; }
@@ -85,8 +83,7 @@
 .ks-owl-wing-left { animation: ks-wing-left 1.8s ease-in-out infinite alternate; }
 .ks-owl-wing-right { animation: ks-wing-right 1.8s ease-in-out infinite alternate; }
 .ks-theme-background[data-paused="true"] * { animation-play-state: paused !important; }
-@keyframes ks-theme-rise { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); } 12%, 80% { opacity: var(--ks-scene-opacity); } 100% { opacity: 0; transform: translate3d(var(--ks-particle-drift), -120vh, 0) rotate(var(--ks-particle-turn)); } }
-@keyframes ks-glyph-drift { from { transform: translateX(-8px) rotate(-8deg); } to { transform: translateX(8px) rotate(8deg); } }
+@keyframes ks-theme-rise { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0); } 12%, 80% { opacity: var(--ks-scene-opacity); } 25% { transform: translate3d(calc(var(--ks-particle-drift) * 0.7), -30vh, 0) rotate(calc(var(--ks-particle-turn) * -0.6)); } 50% { transform: translate3d(calc(var(--ks-particle-drift) * -0.1), -60vh, 0) rotate(calc(var(--ks-particle-turn) * 0.7)); } 75% { transform: translate3d(calc(var(--ks-particle-drift) * 1.2), -90vh, 0) rotate(calc(var(--ks-particle-turn) * -0.3)); } 100% { opacity: 0; transform: translate3d(var(--ks-particle-drift), -120vh, 0) rotate(var(--ks-particle-turn)); } }
 @keyframes ks-aura-breathe { from { transform: scale(0.85); opacity: 0.035; } to { transform: scale(1.08); opacity: 0.07; } }
 @keyframes ks-orbit-turn { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes ks-wing-left { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }

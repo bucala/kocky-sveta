@@ -6,6 +6,7 @@ import { ErrorBoundary } from './atoms/ErrorBoundary.jsx';
 import './fonts.css';
 import './index.css';
 import './skin-effects.css';
+import './visual.css';
 
 // ─── window.storage polyfill — namapovanie na localStorage ──────────────
 if (typeof window !== 'undefined' && !window.storage) {

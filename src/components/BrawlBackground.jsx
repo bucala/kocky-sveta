@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useState } from 'react';
-import { Crown, Diamond, Dice5, Flame, Leaf, Shield, Skull, Sparkles, Star, WandSparkles, Zap } from 'lucide-react';
+import { Crown, Diamond, Flame, Leaf, Shield, Skull, Sparkles, Star, WandSparkles, Zap } from 'lucide-react';
 
 function Owl() {
   return (
@@ -14,16 +14,18 @@ function Owl() {
   );
 }
 
+// Kocky sem nepatria: majú vlastnú animáciu v menu (DiceHero v Dice.jsx).
 // Stable, bounded vector scenes: no timers or per-frame React updates.
 const THEMES = {
-  forest: { glyphs: [Leaf, Dice5, Sparkles], scene: 'forest' },
-  royal: { glyphs: [Crown, Shield, Diamond, Dice5], scene: 'royal' },
-  parchment: { glyphs: [Dice5, Star], scene: 'dice' },
-  walnut: { glyphs: [Dice5, Crown], scene: 'dice' },
-  rosered: { glyphs: [Star, Dice5, Sparkles], scene: 'dice' },
-  ruby: { glyphs: [Diamond, Flame, Dice5], scene: 'ruby' },
-  blackwhite: { glyphs: [Dice5, Star], scene: 'dice' },
-  whiteblack: { glyphs: [Dice5, Star], scene: 'dice' },
+  classic: { glyphs: [], scene: 'table', count: 0 },
+  forest: { glyphs: [Leaf, Sparkles], scene: 'forest' },
+  royal: { glyphs: [Crown, Shield, Diamond], scene: 'royal' },
+  parchment: { glyphs: [Star, Sparkles], scene: 'dice' },
+  walnut: { glyphs: [Crown, Leaf], scene: 'dice' },
+  rosered: { glyphs: [Star, Sparkles], scene: 'dice' },
+  ruby: { glyphs: [Diamond, Flame], scene: 'ruby' },
+  blackwhite: { glyphs: [Star, Diamond], scene: 'dice' },
+  whiteblack: { glyphs: [Star, Diamond], scene: 'dice' },
   brawlstars: { glyphs: [Star, Skull, Zap, Shield, Diamond], scene: 'brawl', count: 12 },
   brawlblue: { glyphs: [Skull, Diamond, Zap, Star], scene: 'energy', count: 12 },
   harrypotter: { glyphs: [Owl, WandSparkles, Sparkles, Zap, Star], scene: 'magic', count: 12 },
@@ -43,7 +45,7 @@ export const BrawlBackground = memo(function BrawlBackground({ skin }) {
       <div className="ks-theme-aura ks-theme-aura-first" />
       <div className="ks-theme-aura ks-theme-aura-second" />
       <div className="ks-theme-orbit" />
-      {Array.from({ length: theme.count || 8 }, (_, i) => {
+      {Array.from({ length: theme.count ?? 8 }, (_, i) => {
         const Glyph = theme.glyphs[i % theme.glyphs.length];
         return (
           <span key={`${skin}-${i}`} className={`ks-theme-particle ${Glyph === Owl ? 'ks-theme-owl' : ''}`}

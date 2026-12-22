@@ -1,3 +1,17 @@
+// Maven Central občas odmietne sťahovanie z GitHub Actions (429 Too Many Requests)
+// a build spadne. Preto sa knižnice hľadajú najprv v zrkadle Maven Central od
+// Googlu a až potom v samotnom Maven Central. Platí pre všetky moduly vrátane
+// modulov Capacitora v node_modules, ktoré si zdroje nastavujú samy.
+gradle.beforeProject { project ->
+    [project.buildscript.repositories, project.repositories].each { repos ->
+        repos.google()
+        repos.maven {
+            name = 'MavenCentralMirror'
+            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
+    }
+}
+
 include ':app'
 
 apply from: 'capacitor.settings.gradle'

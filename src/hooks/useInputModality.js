@@ -12,6 +12,9 @@ const TV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Ent
 export function useInputModality() {
   useEffect(() => {
     const root = document.documentElement;
+    // Telefón a počítač s myšou: automatický fokus po načítaní nesvieti rámikom.
+    // Prvá šípka/Tab/Enter prepne na TV režim.
+    if (window.matchMedia?.('(any-pointer: coarse), (any-pointer: fine)').matches) root.classList.add('is-touch-mode');
 
     function markTV(e) {
       if (!TV_KEYS.has(e.key)) return;

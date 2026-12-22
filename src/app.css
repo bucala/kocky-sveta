@@ -49,8 +49,8 @@
 
   /* Na dotykových zariadeniach focus ring nerušiť (napr. po tapnutí na input,
      kde prvok ostáva :focus, ale nie je to "TV" navigácia). */
-  html.is-touch-mode button:focus:not(:focus-visible),
-  html.is-touch-mode [tabindex]:focus:not(:focus-visible),
+  html.is-touch-mode button:focus,
+  html.is-touch-mode [tabindex]:focus,
   html.is-touch-mode input:focus:not(:focus-visible),
   html.is-touch-mode a:focus:not(:focus-visible) {
     outline: none !important;

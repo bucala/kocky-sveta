@@ -195,8 +195,21 @@ const T = {
     'visual.anim.title': 'Animácie',
     'visual.anim.on': 'Animácie zapnuté',
     'visual.anim.off': 'Animácie vypnuté',
+    'visual.dice.title': 'Rotujúce kocky v menu',
+    'visual.dice.sub': 'Kocky sa v menu samy prehadzujú, ťuknutím hodíš',
+    'visual.bg.title': 'Animované pozadie',
+    'visual.bg.sub': 'Pohyblivé motívy skinu za obrazovkou',
+    'visual.bg.lite': 'Pri úsporných efektoch sa nezobrazuje',
+    'visual.game.title': 'Herné efekty',
+    'visual.game.sub': 'Pripísané body nad stolom, žiara hráča na ťahu, záblesky',
+    'visual.fx.title': 'Úroveň efektov',
+    'visual.fx.auto': 'Automaticky',
+    'visual.fx.full': 'Plné',
+    'visual.fx.lite': 'Úsporné',
+    'visual.fx.now.full': 'Platí pre kocky, konfety a zapnuté efekty. Teraz: plné',
+    'visual.fx.now.lite': 'Platí pre kocky, konfety a zapnuté efekty. Teraz: úsporné',
     'visual.ext.section': 'ROZŠÍRENIA',
-    'visual.ext.hint': '— defaultne vypnuté',
+    'visual.ext.hint': '— voliteľné',
     'visual.skins.section': 'SKINY',
     'visual.font.section': 'PÍSMO',
     'visual.lang.section': 'JAZYK',
@@ -280,7 +293,7 @@ const T = {
     'stats.winsN': '{n}× víťaz',
     'stats.drawsN': ' · {n}× remíza',
     'stats.winRate': 'ÚSPEŠNOSŤ',
-    'stats.winRate.sub': '{wins} výhier, {draws} remíz',
+    'stats.winRate.sub': 'Výhry {wins} · remízy {draws}',
     'stats.avgScore': 'PRIEM. SKÓRE',
     'stats.avgScore.sub': 'bodov za hru',
     'stats.avgRound': 'PRIEM. HOD',
@@ -446,8 +459,10 @@ const T = {
 
     // Hlavné menu a nový turnaj – počty a ciele
     'menu.players.one': '{n} hráč',
+    'menu.players.few': '{n} hráči',
     'menu.players.other': '{n} hráčov',
     'menu.archive.count.one': '{n} uložený turnaj',
+    'menu.archive.count.few': '{n} uložené turnaje',
     'menu.archive.count.other': '{n} uložených turnajov',
     'newt.target.short': 'Krátka hra',
     'newt.target.classic': 'Klasická hra',
@@ -792,8 +807,21 @@ const T = {
     'visual.anim.title': 'Animations',
     'visual.anim.on': 'Animations on',
     'visual.anim.off': 'Animations off',
+    'visual.dice.title': 'Rolling dice in the menu',
+    'visual.dice.sub': 'The menu dice roll by themselves, tap to throw',
+    'visual.bg.title': 'Animated background',
+    'visual.bg.sub': 'Moving skin motifs behind the screen',
+    'visual.bg.lite': 'Not shown with light effects',
+    'visual.game.title': 'Game effects',
+    'visual.game.sub': 'Scored points over the table, glow of the current player, flashes',
+    'visual.fx.title': 'Effects level',
+    'visual.fx.auto': 'Automatic',
+    'visual.fx.full': 'Full',
+    'visual.fx.lite': 'Light',
+    'visual.fx.now.full': 'Applies to dice, confetti and enabled effects. Now: full',
+    'visual.fx.now.lite': 'Applies to dice, confetti and enabled effects. Now: light',
     'visual.ext.section': 'EXTENSIONS',
-    'visual.ext.hint': '— off by default',
+    'visual.ext.hint': '— optional',
     'visual.skins.section': 'SKINS',
     'visual.font.section': 'FONT',
     'visual.lang.section': 'LANGUAGE',
@@ -1043,8 +1071,10 @@ const T = {
 
     // Main menu and new tournament – counts and targets
     'menu.players.one': '{n} player',
+    'menu.players.few': '{n} players',
     'menu.players.other': '{n} players',
     'menu.archive.count.one': '{n} saved tournament',
+    'menu.archive.count.few': '{n} saved tournaments',
     'menu.archive.count.other': '{n} saved tournaments',
     'newt.target.short': 'Short game',
     'newt.target.classic': 'Classic game',
@@ -1210,6 +1240,11 @@ export function translate(lang, key, vars) {
 export function useT() {
   const lang = useContext(LangContext);
   return (key, vars) => translate(lang, key, vars);
+}
+
+// Tvar podľa počtu: 1 turnaj, 2–4 turnaje, 5 a viac turnajov
+export function pluralKey(base, n) {
+  return `${base}.${n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'other'}`;
 }
 
 // Formátovanie čísel podľa jazyka (1 000 vs 1,000)

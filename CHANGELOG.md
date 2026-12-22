@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.0] — 2026-12-22 — Vizuálny upgrade
+
+### Pridané (Added)
+
+- **3D kocky** (`Dice.jsx`): trojica v menu sa sama prehadzuje a ťuknutím sa ňou dá hodiť. Má vlastný prepínač „Rotujúce kocky v menu“, nezávislý od pozadia (predvolene zapnutý); kocky sú aj na obrazovke víťaza. Pravidlá a výber skinu používajú plné kocky. Každý z 12 skinov má vlastnú farbu kociek (`--ks-die-*`).
+- **Pripísané body nad stolom** (`ScoreBurst.jsx`): po zápise vyletí hodnota vo farbe hráča, od 1 000 bodov s kockami, penalizácia červeno. Funguje aj na zariadeniach, ktoré hru len sledujú online. Pri čiarke, vrátení zápisu, vypnutých animáciách a v režime „Potlačený“ sa nezobrazí.
+- **Oslava víťaza** (`WinnerStage.jsx`): lúče, vlastná koruna, meno víťaza ako hlavný text. Dĺžka oslavy ani uloženie do archívu sa nemenia. Rozšírenie „Dramatický výsledok“ pridáva výraznejší nástup.
+- **Úroveň efektov** (Vizuál, Zvuky a Skiny): Automaticky / Plné / Úsporné. Automatika prepne na úsporné pri pamäti do 2 GB, najviac 2 jadrách alebo keď obraz po štarte trhá. Úsporné efekty nemajú pohyblivé pozadie, nekonečné animácie, filtre ani žiary a konfiet je menej.
+- Samostatné prepínače „Animované pozadie“ a „Herné efekty“ (body nad stolom, žiara hráča, záblesky, lúče víťaza), **oba predvolene vypnuté**. Kocky už nie sú súčasťou pozadia skinov.
+- Prstenec svetla pri zápise od 1 000 bodov a pri výhre, červený záblesk pri penalizácii.
+
+### Zmenené (Changed)
+
+- **Konfety pri výhre sú predvolene zapnuté**, raz sa zapnú aj na zariadeniach so starším nastavením; dajú sa vypnúť. Vyletujú z dvoch strán a trvajú presne ako oslava. V režime „Potlačený“ sa nezobrazia.
+- **Výkon**: konfety kopírujú vopred nakreslené obrázky, motívy pozadia majú polovicu animovaných vrstiev, lúče víťaza menšiu plochu.
+- **Široké displeje (TV, tablet naležato)**: tabuľka a hráč na ťahu vľavo, zápis vpravo; menu v dvoch stĺpcoch. Na výšku ostáva poradie prvkov rovnaké.
+- Jednotné pozadie „stôl pod lampou“ namiesto pruhov, karty s hĺbkou, jednotné zaoblenie, tlačidlá, ktoré sa pri stlačení zatlačia.
+- Číslice majú rovnakú výšku a šírku (predtým „I ooo“ namiesto „1 000“).
+- Kombinovaný režim a veľké skóre: písmo podľa veľkosti karty, hladina v karte ukazuje postup k cieľu.
+- Slovenské tvary počtu v menu: 2 uložené turnaje, 4 hráči.
+
+### Opravené (Fixed)
+
+- Po otvorení na telefóne nesvieti rámik okolo „Offline“; na TV je prvý fokus na Pokračovať v turnaji / Nový turnaj.
+- Ovládač TV sa dostane aj do poľa „Vlastná hodnota“ (predtým ho pri niektorých šírkach preskočil).
+- Android build nepadá, keď Maven Central odmietne sťahovanie (429): knižnice sa berú najprv zo zrkadla od Googlu (`android/settings.gradle`).
+- Tlačidlá Späť s ikonou v štatistikách, skene a online majú názov pre čítačku.
+
+---
+
 ## [1.7.6] — 2026-12-10 — Angličtina všade, podpis release, Späť a TV (krížový audit)
 
 ### Opravené (Fixed)
