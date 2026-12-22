@@ -11,13 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Pridané (Added)
 
-- **3D kocky** (`Dice.jsx`): trojica v menu sa pri otvorení dokotúľa a ťuknutím sa ňou dá hodiť; kocky sú aj na obrazovke víťaza. Pravidlá a výber skinu používajú plné kocky. Každý z 12 skinov má vlastnú farbu kociek (`--ks-die-*`).
+- **3D kocky** (`Dice.jsx`): trojica v menu sa sama prehadzuje a ťuknutím sa ňou dá hodiť. Má vlastný prepínač „Rotujúce kocky v menu“, nezávislý od pozadia (predvolene zapnutý); kocky sú aj na obrazovke víťaza. Pravidlá a výber skinu používajú plné kocky. Každý z 12 skinov má vlastnú farbu kociek (`--ks-die-*`).
 - **Pripísané body nad stolom** (`ScoreBurst.jsx`): po zápise vyletí hodnota vo farbe hráča, od 1 000 bodov s kockami, penalizácia červeno. Funguje aj na zariadeniach, ktoré hru len sledujú online. Pri čiarke, vrátení zápisu, vypnutých animáciách a v režime „Potlačený“ sa nezobrazí.
 - **Oslava víťaza** (`WinnerStage.jsx`): lúče, vlastná koruna, meno víťaza ako hlavný text. Dĺžka oslavy ani uloženie do archívu sa nemenia. Rozšírenie „Dramatický výsledok“ pridáva výraznejší nástup.
-- Klasický skin má v pozadí jemne naznačené kocky.
+- **Úroveň efektov** (Vizuál, Zvuky a Skiny): Automaticky / Plné / Úsporné. Automatika prepne na úsporné pri pamäti do 2 GB, najviac 2 jadrách alebo keď obraz po štarte trhá. Úsporné efekty nemajú pohyblivé pozadie, nekonečné animácie, filtre ani žiary a konfiet je menej.
+- Samostatný prepínač „Animované pozadie“. Kocky už nie sú súčasťou pozadia skinov.
+- Prstenec svetla pri zápise od 1 000 bodov a pri výhre, červený záblesk pri penalizácii.
 
 ### Zmenené (Changed)
 
+- **Konfety pri výhre sú predvolene zapnuté**, raz sa zapnú aj na zariadeniach so starším nastavením; dajú sa vypnúť. Vyletujú z dvoch strán a trvajú presne ako oslava. V režime „Potlačený“ sa nezobrazia.
+- **Výkon**: konfety kopírujú vopred nakreslené obrázky, motívy pozadia majú polovicu animovaných vrstiev, lúče víťaza menšiu plochu.
 - **Široké displeje (TV, tablet naležato)**: tabuľka a hráč na ťahu vľavo, zápis vpravo; menu v dvoch stĺpcoch. Na výšku ostáva poradie prvkov rovnaké.
 - Jednotné pozadie „stôl pod lampou“ namiesto pruhov, karty s hĺbkou, jednotné zaoblenie, tlačidlá, ktoré sa pri stlačení zatlačia.
 - Číslice majú rovnakú výšku a šírku (predtým „I ooo“ namiesto „1 000“).

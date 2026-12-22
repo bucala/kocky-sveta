@@ -80,21 +80,29 @@ export function Die3D({ value = 1, size = 64, turns = 0, tiltX = -24, tiltY = 28
 
 const roll = () => 1 + Math.floor(Math.random() * 6);
 
-// Trojica kociek v menu. Pri otvorení sa dokotúľa, ťuknutie ňou hodí.
+const AUTO_ROLL_MS = 4600;
+
+// Trojica kociek v menu, samostatná od animovaného pozadia. Kocky sa samy
+// prehadzujú a ťuknutie nimi hodí. Medzi hodmi stoja, takže nič nestoja výkon.
+//   animated=false  kocky len ležia      lite  hod iba pri otvorení a ťuknutí
 // Je to len ozdoba: nemá fokus, takže na TV nepridáva krok navigácie.
-export function DiceHero() {
-  const [state, setState] = useState({ values: [6, 3, 2], turns: 0 });
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setState({ values: [5, 1, 6], turns: 1 }));
-    return () => cancelAnimationFrame(id);
-  }, []);
+export function DiceHero({ animated = true, lite = false }) {
+  const [state, setState] = useState({ values: [5, 1, 6], turns: 0 });
   const throwDice = () => setState((s) => ({ values: [roll(), roll(), roll()], turns: s.turns + 1 }));
-  const [a, b, c] = state.values;
+  useEffect(() => {
+    if (!animated) return undefined;
+    const first = setTimeout(throwDice, 60);
+    const auto = lite ? 0 : setInterval(() => { if (!document.hidden) throwDice(); }, AUTO_ROLL_MS);
+    return () => { clearTimeout(first); clearInterval(auto); };
+  }, [animated, lite]);
+  const { values: [a, b, c], turns } = state;
+  // striedanie dvoch rovnakých animácií spustí poskočenie pri každom hode
+  const toss = animated && turns ? `ks-toss-${turns % 2}` : '';
   return (
-    <div className="ks-dice-hero" aria-hidden="true" onPointerDown={throwDice}>
-      <span className="ks-dice-hero-a"><Die3D value={a} size={62} turns={state.turns} tiltX={-26} tiltY={32} /></span>
-      <span className="ks-dice-hero-b"><Die3D value={b} size={50} turns={-state.turns} tiltX={-30} tiltY={-24} delay={70} /></span>
-      <span className="ks-dice-hero-c"><Die3D value={c} size={40} turns={state.turns} tiltX={-22} tiltY={-38} delay={130} /></span>
+    <div className={`ks-dice-hero ${toss} ${animated ? '' : 'ks-dice-still'}`} aria-hidden="true" onPointerDown={animated ? throwDice : undefined}>
+      <span className="ks-dice-hero-a"><Die3D value={a} size={62} turns={turns} tiltX={-26} tiltY={32} /></span>
+      <span className="ks-dice-hero-b"><Die3D value={b} size={50} turns={-turns} tiltX={-30} tiltY={-24} delay={70} /></span>
+      <span className="ks-dice-hero-c"><Die3D value={c} size={40} turns={turns} tiltX={-22} tiltY={-38} delay={130} /></span>
     </div>
   );
 }

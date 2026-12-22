@@ -1,7 +1,8 @@
 import React from 'react';
-import { Volume2, Zap, Sparkles, Users, Crown, BarChart2, Smartphone, Trophy, Hash, Layers, Bell } from 'lucide-react';
+import { Volume2, Zap, Sparkles, Users, Crown, BarChart2, Smartphone, Trophy, Hash, Layers, Bell, Dices, Image } from 'lucide-react';
 import { Header, SkinSelector, FontSelector } from '../components/ui.jsx';
 import { ToggleRow } from '../atoms/ToggleRow.jsx';
+import { EFFECT_MODES } from '../lib/effects.js';
 import { useT } from '../lib/i18n.js';
 
 const LANG_OPTIONS = [
@@ -14,7 +15,7 @@ export function VisualAndSkinScreen({
   tournamentViewMode, onTournamentViewModeChange, onViewModes,
   soundsEnabled, onSoundsToggle, animationsEnabled, onAnimationsToggle,
   hapticEnabled, onHapticToggle,
-  extensions = {}, onExtensionsChange,
+  extensions = {}, onExtensionsChange, effectsLevel = 'full',
   lang = 'sk', onLangChange,
 }) {
   const t = useT();
@@ -82,6 +83,29 @@ export function VisualAndSkinScreen({
           enabled={animationsEnabled}
           onToggle={onAnimationsToggle}
         />
+        {animationsEnabled && (
+          <div className="space-y-2">
+            <ToggleRow compact icon={Dices} title={t('visual.dice.title')} subtitle={t('visual.dice.sub')}
+              enabled={!!extensions.menuDice} onToggle={() => toggle('menuDice')} />
+            <ToggleRow compact icon={Image} title={t('visual.bg.title')} subtitle={t(effectsLevel === 'lite' ? 'visual.bg.lite' : 'visual.bg.sub')}
+              enabled={!!extensions.background} onToggle={() => toggle('background')} />
+            <div className="ks-card p-2.5 rounded-sm">
+              <div className="ks-display ks-cream font-semibold text-sm">{t('visual.fx.title')}</div>
+              <div className="ks-muted text-xs leading-relaxed mb-2">{t(`visual.fx.now.${effectsLevel}`)}</div>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('visual.fx.title')}>
+                {EFFECT_MODES.map((mode) => {
+                  const on = (extensions.effects || 'auto') === mode;
+                  return (
+                    <button key={mode} aria-pressed={on} onClick={() => onExtensionsChange?.({ ...extensions, effects: mode })}
+                      className={`ks-press px-2 py-2.5 rounded-sm border ks-body text-sm font-semibold ${on ? 'ks-border-accent ks-cream' : 'ks-border-sub ks-muted'}`}>
+                      {t(`visual.fx.${mode}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Rozšírenia / Extensions */}
         <div className="ks-mono ks-gold text-xs px-1 pt-2 flex items-center gap-2">

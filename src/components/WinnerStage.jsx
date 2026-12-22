@@ -1,6 +1,6 @@
 // Oslava víťaza na celú obrazovku: lúče, koruna, meno, body a kocky.
 // `dramatic` (rozšírenie Dramatický výsledok) pridá výraznejší nástup.
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Die3D } from './Dice.jsx';
 
 export function CrownArt({ size = 96 }) {
@@ -21,9 +21,12 @@ export function CrownArt({ size = 96 }) {
 }
 
 export function WinnerStage({ names, points, label, isDraw, dramatic }) {
+  const [turns, setTurns] = useState(0);
+  useEffect(() => { const id = setTimeout(() => setTurns(1), 120); return () => clearTimeout(id); }, []);
   return (
     <div className={`ks-win-stage ${dramatic ? 'ks-win-dramatic' : ''}`}>
       <div className="ks-win-rays" />
+      <div className="ks-win-ring" />
       <div className="ks-win-body">
         <div className="ks-win-crowns">
           {(isDraw ? names.slice(0, 3) : [0]).map((_, i) => <CrownArt key={i} size={isDraw ? 78 : 118} />)}
@@ -32,9 +35,9 @@ export function WinnerStage({ names, points, label, isDraw, dramatic }) {
         <div className="ks-win-name ks-display">{names.join(' & ')}</div>
         <div className="ks-win-points ks-display">{points}</div>
         <div className="ks-win-dice">
-          <Die3D value={5} size={44} tiltX={-26} tiltY={30} />
-          <Die3D value={6} size={56} tiltX={-24} tiltY={-18} />
-          <Die3D value={1} size={44} tiltX={-26} tiltY={-36} />
+          <Die3D value={5} size={44} turns={turns} tiltX={-26} tiltY={30} />
+          <Die3D value={6} size={56} turns={-turns} tiltX={-24} tiltY={-18} />
+          <Die3D value={1} size={44} turns={turns} tiltX={-26} tiltY={-36} />
         </div>
       </div>
     </div>

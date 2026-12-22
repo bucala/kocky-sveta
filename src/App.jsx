@@ -35,7 +35,7 @@ import { decideRemoteActive, withNextRev, decideUndo } from './online/syncDecisi
 import { computeWinners, computePlayerTotals as computeTotals } from './lib/tournamentEngine.js';
 
 import { sounds } from './lib/sounds.js';
-import { DEFAULT_EXTENSIONS, hapticFeedback, MILESTONE_VALUES, PLAYER_COLORS } from './lib/extensions.js';
+import { DEFAULT_EXTENSIONS, loadExtensions, hapticFeedback, MILESTONE_VALUES, PLAYER_COLORS } from './lib/extensions.js';
 import { LangContext, useT, useLang, numberLocale, translate } from './lib/i18n.js';
 import { Confetti } from './components/Confetti.jsx';
 import { BrawlBackground } from './components/BrawlBackground.jsx';
@@ -44,6 +44,7 @@ import { WinnerStage } from './components/WinnerStage.jsx';
 import { version as APP_VERSION } from '../package.json';
 import { SKIN_PRESETS, FONT_PRESETS, skinVarsCss } from './constants/skins.js';
 import { useFocusTrap } from './hooks/useFocusTrap.js';
+import { useEffectsLevel } from './hooks/useEffectsLevel.js';
 import { useReducedMotion } from './hooks/useReducedMotion.js';
 import './app.css';
 
@@ -247,6 +248,8 @@ export default function App() {
   const [quickValues, setQuickValues] = useState(DEFAULT_QUICK_VALUES);
   const [knownPlayers, setKnownPlayers] = useState(['Marcel', 'Robo', 'Tomáš', 'Jiří', 'Olino', 'Viki', 'Dedko', 'Jarka']);
   const [extensions, setExtensions] = useState(DEFAULT_EXTENSIONS);
+  const effectsLevel = useEffectsLevel(extensions.effects, loaded && motionEnabled);
+  const liteEffects = effectsLevel === 'lite';
   const [lang, setLang] = useState('sk');
   // App poskytuje LangContext, preto useT() tu nefunguje – prekladá priamo podľa stavu.
   const t = (key, vars) => translate(lang, key, vars);
@@ -422,7 +425,7 @@ export default function App() {
       try { const ae = await window.storage.get('animationsEnabled'); if (ae?.value) setAnimationsEnabled(JSON.parse(ae.value)); } catch {}
       try { const qv = await window.storage.get('quickValues'); if (qv?.value) { const parsed = JSON.parse(qv.value); if (Array.isArray(parsed) && parsed.length > 0) setQuickValues(parsed); } } catch {}
       try { const kp = await window.storage.get('knownPlayers'); if (kp?.value) { const parsed = JSON.parse(kp.value); if (Array.isArray(parsed) && parsed.length > 0) setKnownPlayers(parsed); } } catch {}
-      try { const ex = await window.storage.get('extensions'); if (ex?.value) setExtensions(prev => ({ ...prev, ...JSON.parse(ex.value) })); } catch {}
+      try { const ex = await window.storage.get('extensions'); if (ex?.value) setExtensions(loadExtensions(JSON.parse(ex.value))); } catch {}
       try { const lg = await window.storage.get('lang'); if (lg?.value) setLang(JSON.parse(lg.value)); } catch {}
       try { const tr = await window.storage.get('tournaments'); if (tr?.value) setTournaments(JSON.parse(tr.value)); } catch {}
       try { const a = await window.storage.get('active');      if (a?.value) setActive(JSON.parse(a.value)); }       catch {}
@@ -1374,16 +1377,18 @@ function startTournament(players, targetScore) {
 
   return (
     <LangContext.Provider value={lang}>
-    <div className={`ks-app-shell ks-bg min-h-screen ks-cream ks-body ${view === 'tournament' && ['observer', 'observerSimplified'].includes(tournamentViewMode) ? 'ks-app-viewer' : ''}`} data-skin={selectedSkin} data-animations={motionEnabled ? 'on' : 'off'} style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
+    <div className={`ks-app-shell ks-bg min-h-screen ks-cream ks-body ${view === 'tournament' && ['observer', 'observerSimplified'].includes(tournamentViewMode) ? 'ks-app-viewer' : ''}`} data-skin={selectedSkin} data-animations={motionEnabled ? 'on' : 'off'} data-effects={effectsLevel} style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
       <style>{skinVarsCss(selectedSkin, selectedFont)}</style>
       <style>{`:root { --ks-popup-offset: ${POPUP_CONFIG.VERTICAL_OFFSET}; --ks-popup-opacity: ${POPUP_CONFIG.OPACITY}; }`}</style>
       {/* vlastné dialógy (showAlert/showConfirm) – vo vnútri skinu, aby dedili jeho farby */}
       <DialogHost />
-      {motionEnabled && <BrawlBackground skin={selectedSkin} />}
+      {motionEnabled && extensions.background && !liteEffects && <BrawlBackground skin={selectedSkin} />}
       <div className="ks-app-content">
 
       {view === 'menu' && (
         <MainMenu
+          diceAnimated={loaded && motionEnabled && extensions.menuDice}
+          liteEffects={liteEffects}
           onNew={() => setView('newTournament')}
           onArchive={() => { setArchiveReturnTo('menu'); setView('archive'); }}
           onStats={() => setView('playerStats')}
@@ -1460,6 +1465,7 @@ function startTournament(players, targetScore) {
           onAnimationsToggle={() => setAnimationsEnabled(v => !v)}
           extensions={extensions}
           onExtensionsChange={setExtensions}
+          effectsLevel={effectsLevel}
           lang={lang}
           onLangChange={setLang}
         />
@@ -1488,6 +1494,7 @@ function startTournament(players, targetScore) {
             extensions={extensions}
             hapticEnabled={hapticEnabled}
             motionEnabled={motionEnabled}
+            liteEffects={liteEffects}
           />
         ) : (
           <SafeTournamentFallback title={t('app.fallback.tournament')} />
@@ -1679,7 +1686,7 @@ function TournamentScreen({
   scoreDisplayMode, onToggleScoreMode, selectedSkin, onSkinChange,
   tournamentViewMode, funnyWindowsDisplayMode, debugMode, minWriteOffOverride,
   canUndo = false, onUndo,
-  isOnline, quickValues, onQuickValuesChange, extensions = {}, hapticEnabled = true, motionEnabled = true
+  isOnline, quickValues, onQuickValuesChange, extensions = {}, hapticEnabled = true, motionEnabled = true, liteEffects = false
 }) {
   // Early null guard — before destructuring to prevent crash
   if (!tournament) return <SafeTournamentFallback />;
@@ -2745,7 +2752,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
 
       {/* Konfety */}
       <ScoreBurst rounds={rounds} players={players} enabled={motionEnabled && funnyWindowsDisplayMode !== 'suppressed'} />
-      <Confetti active={!!(winnerCelebration && extensions.confetti && motionEnabled)} skin={selectedSkin} />
+      <Confetti active={!!(winnerCelebration && extensions.confetti && motionEnabled && funnyWindowsDisplayMode !== 'suppressed')} skin={selectedSkin} lite={liteEffects} />
 
       {/* Míľnik flash */}
       {milestoneFlash && (

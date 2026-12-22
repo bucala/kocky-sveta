@@ -25,7 +25,7 @@ function OnlineStatusBadge({ onClick }) {
   );
 }
 
-export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onResume, onOnline, active, tournamentCount }) {
+export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onResume, onOnline, active, tournamentCount, diceAnimated = true, liteEffects = false }) {
   const t = useT();
   const lang = useLang();
   const archiveCount = tournamentCount || 0;
@@ -37,7 +37,7 @@ export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onRes
           <h1 className="ks-title ks-display font-bold">
             Kocky<br/><span className="italic font-medium">sveta</span>
           </h1>
-          <DiceHero />
+          <DiceHero animated={diceAnimated} lite={liteEffects} />
         </div>
         <OnlineStatusBadge onClick={onOnline} />
       </div>

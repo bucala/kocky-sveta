@@ -1,129 +1,115 @@
 import React, { useEffect, useRef } from 'react';
 
 const COLORS = ['#d4b86a', '#60a5fa', '#86efac', '#fb923c', '#c084fc', '#f87171', '#ffffff'];
-const COUNT = 90;
+const PALETTES = {
+  brawlstars: ['#d6b7ff', '#ffdc91', '#f8e8ff'],
+  brawlblue: ['#a1f4ff', '#60a5fa', '#ffffff'],
+  harrypotter: ['#ffdc91', '#ffd6a0', '#ffffff'],
+};
+const SHAPES = { brawlstars: ['star', 'strip'], harrypotter: ['star', 'strip'], brawlblue: ['diamond', 'strip'] };
+const SPRITE = 32;
+const DURATION = 2200; // rovnako dlho ako oslava v TournamentScreen
 
-export function Confetti({ active, skin = 'classic' }) {
+// Každý tvar a farba sa nakreslí raz; v animácii sa už iba kopíruje obrázok.
+function makeSprite(shape, color) {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = SPRITE;
+  const c = sprite.getContext('2d');
+  if (!c) return null;
+  c.translate(SPRITE / 2, SPRITE / 2);
+  c.fillStyle = color;
+  c.beginPath();
+  if (shape === 'star') {
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 6 : 15;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  } else if (shape === 'diamond') {
+    c.moveTo(0, -15); c.lineTo(9, 0); c.lineTo(0, 15); c.lineTo(-9, 0);
+  } else if (shape === 'strip') {
+    c.rect(-13, -5, 26, 10);
+  } else {
+    c.rect(-12, -12, 24, 24);
+  }
+  c.closePath();
+  c.fill();
+  if (shape === 'dice') {
+    c.fillStyle = '#19101f';
+    for (const p of [-7, 0, 7]) { c.beginPath(); c.arc(p, p, 2.6, 0, Math.PI * 2); c.fill(); }
+  }
+  return sprite;
+}
+
+// Dve delá zo spodných rohov, papieriky sa vo vzduchu pretáčajú a padajú.
+// `lite`: menej kusov a nižšie rozlíšenie pre slabý hardvér.
+export function Confetti({ active, skin = 'classic', lite = false }) {
   const canvasRef = useRef(null);
-  const rafRef = useRef(null);
 
   useEffect(() => {
-    if (!active) return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    function resize() {
+    const ctx = active && canvas?.getContext('2d');
+    if (!ctx) return undefined;
+    let width, height, ratio, raf = 0, start = 0, previous = 0;
+    const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      ratio = lite ? Math.min(1, 960 / width) : Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    }
+    };
     resize();
     window.addEventListener('resize', resize);
-    const themed = skin !== 'classic';
-    const palette = skin === 'brawlstars' ? ['#d6b7ff', '#ffdc91', '#f8e8ff']
-      : skin === 'brawlblue' ? ['#a1f4ff', '#60a5fa', '#ffffff']
-      : skin === 'harrypotter' ? ['#ffdc91', '#ffd6a0', '#ffffff'] : COLORS;
-    const shape = skin === 'brawlstars' || skin === 'harrypotter' ? 'star'
-      : skin === 'brawlblue' ? 'diamond' : 'dice';
 
-    const particles = Array.from({ length: COUNT }, (_, i) => ({
-      x: Math.random() * width,
-      y: -20 - Math.random() * 300,
-      vx: (Math.random() - 0.5) * 5,
-      vy: 1.5 + Math.random() * 4,
-      color: palette[i % palette.length],
-      size: 5 + Math.random() * 9,
-      angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.15,
-      isRect: Math.random() > 0.4,
-    }));
+    const colors = PALETTES[skin] || COLORS;
+    const shapes = SHAPES[skin] || ['dice', 'strip'];
+    const sprites = shapes.flatMap((s) => colors.map((c) => makeSprite(s, c))).filter(Boolean);
+    const power = Math.sqrt(height) * 0.98;
+    const particles = Array.from({ length: lite ? 32 : 120 }, (_, i) => {
+      const side = i % 2 ? 1 : -1;
+      const speed = power * (0.55 + Math.random() * 0.6);
+      return {
+        x: side < 0 ? -10 : width + 10, y: height * 0.92,
+        vx: -side * width * (0.004 + Math.random() * 0.014), vy: -speed,
+        sprite: sprites[i % sprites.length],
+        size: (10 + Math.random() * 12) * Math.max(1, Math.min(width, height) / 700),
+        angle: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.2,
+        flip: Math.random() * 6.28, flipSpeed: 0.08 + Math.random() * 0.14,
+      };
+    });
 
-    let start = null;
-    let previous = null;
-    const DURATION = 3200;
-
-    function draw(ts) {
-      if (start === null) start = ts;
-      const step = previous === null ? 1 : Math.min((ts - previous) / (1000 / 60), 2);
-      previous = ts;
-      const elapsed = ts - start;
-      const fade = Math.max(0, 1 - Math.max(0, (elapsed - DURATION * 0.6) / (DURATION * 0.4)));
-
-      ctx.clearRect(0, 0, width, height);
-
+    const draw = (now) => {
+      if (!start) start = previous = now;
+      const step = Math.min((now - previous) / (1000 / 60), 3);
+      const elapsed = now - start;
+      previous = now;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (elapsed >= DURATION) return;
+      ctx.globalAlpha = Math.min(1, (DURATION - elapsed) / 500);
+      const gravity = height * 0.00056;
+      const drag = Math.pow(0.985, step);
       for (const p of particles) {
+        p.vx *= drag;
+        p.vy = Math.min(p.vy * drag + gravity * step, height * 0.008);
         p.x += p.vx * step;
         p.y += p.vy * step;
-        p.vy += 0.08 * step;
         p.angle += p.spin * step;
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = p.color;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        if (themed && shape === 'star') {
-          ctx.beginPath();
-          for (let point = 0; point < 10; point++) {
-            const angle = point * Math.PI / 5 - Math.PI / 2;
-            const radius = p.size * (point % 2 ? 0.24 : 0.55);
-            if (point === 0) ctx.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-            else ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-          }
-          ctx.closePath();
-          ctx.fill();
-        } else if (themed && shape === 'diamond') {
-          ctx.beginPath();
-          ctx.moveTo(0, -p.size * 0.65);
-          ctx.lineTo(p.size * 0.4, 0);
-          ctx.lineTo(0, p.size * 0.65);
-          ctx.lineTo(-p.size * 0.4, 0);
-          ctx.closePath();
-          ctx.fill();
-        } else if (themed) {
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
-          ctx.fillStyle = '#19101f';
-          for (const position of [-0.25, 0, 0.25]) {
-            ctx.beginPath();
-            ctx.arc(p.size * position, p.size * position, Math.max(0.7, p.size * 0.09), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (p.isRect) {
-          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+        p.flip += p.flipSpeed * step;
+        if (p.y > height + 30) continue;
+        const k = (p.size / SPRITE) * ratio;
+        const cos = Math.cos(p.angle) * k, sin = Math.sin(p.angle) * k, turn = Math.cos(p.flip);
+        ctx.setTransform(cos, sin, -sin * turn, cos * turn, p.x * ratio, p.y * ratio);
+        ctx.drawImage(p.sprite, -SPRITE / 2, -SPRITE / 2);
       }
-
-      if (elapsed < DURATION) {
-        rafRef.current = requestAnimationFrame(draw);
-      } else {
-        ctx.clearRect(0, 0, width, height);
-      }
-    }
-
-    rafRef.current = requestAnimationFrame(draw);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      window.removeEventListener('resize', resize);
+      raf = requestAnimationFrame(draw);
     };
-  }, [active, skin]);
+    raf = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+  }, [active, skin, lite]);
 
   if (!active) return null;
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: 999, width: '100%', height: '100%' }}
-    />
+    <canvas ref={canvasRef} aria-hidden="true" className="ks-confetti fixed inset-0 pointer-events-none"
+      style={{ zIndex: 999, width: '100%', height: '100%' }} />
   );
 }

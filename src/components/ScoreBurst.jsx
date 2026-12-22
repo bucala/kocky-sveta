@@ -35,6 +35,8 @@ export function ScoreBurst({ rounds, players, enabled }) {
     <div key={burst.id} aria-hidden="true"
       className={`ks-burst ${negative ? 'ks-burst-negative' : ''} ${big ? 'ks-burst-big' : ''}`}
       style={{ '--ks-burst-color': negative ? 'var(--ks-negative-ink, #ff8d86)' : playerTextColor(burst.player) }}>
+      {negative && <div className="ks-burst-alarm" />}
+      {big && <div className="ks-burst-ring" />}
       <div className="ks-burst-inner">
         <div className="ks-burst-name ks-display">{players[burst.player]}</div>
         <div className="ks-burst-value ks-display">
