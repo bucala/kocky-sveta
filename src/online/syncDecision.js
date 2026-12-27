@@ -42,3 +42,22 @@ export function decideUndo(stack, current) {
   }
   return { ok: true, rest: stack.slice(0, -1), restored: { ...last.before, rev: (current.rev ?? 0) + 1 } };
 }
+
+// Hry, ktoré server po odmietnutom zápise nemá: nové alebo zmenené oproti jeho archívu.
+export function findUnsyncedGames(local, remote) {
+  const known = new Map((remote || []).map((g) => [g.id, JSON.stringify(g)]));
+  return (local || []).filter((g) => known.get(g.id) !== JSON.stringify(g));
+}
+
+// Archív z miestnosti doplnený o neodoslané hry tohto zariadenia. Bez nich vráti
+// presne vzdialený archív (rovnaký objekt).
+export function mergeUnsyncedGames(remote, unsynced) {
+  if (!unsynced || unsynced.length === 0) return remote;
+  const mine = new Map(unsynced.map((g) => [g.id, g]));
+  const merged = remote.map((g) => {
+    const own = mine.get(g.id);
+    mine.delete(g.id);
+    return own || g;
+  });
+  return [...mine.values(), ...merged];
+}

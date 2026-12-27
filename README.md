@@ -6,12 +6,12 @@
 ![React](https://img.shields.io/badge/React-18.x-0f172a?style=for-the-badge&logo=react)
 ![Firebase](https://img.shields.io/badge/Firebase-12.x-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Capacitor](https://img.shields.io/badge/Capacitor-6.x-2563eb?style=for-the-badge&logo=capacitor&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-131%2F131%20✓-22c55e?style=for-the-badge)
-![Release](https://img.shields.io/badge/release-v1.8.0-d4b86a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-146%2F146%20✓-22c55e?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v1.8.1-d4b86a?style=for-the-badge)
 
-## 📦 Status: STABILNÝ — v1.8.0
+## 📦 Status: STABILNÝ — v1.8.1
 
-> **Verzia 1.8.0** — vizuálny upgrade: 3D kocky, efekt pripísaných bodov, nová oslava víťaza, hra na TV na jednej obrazovke
+> **Verzia 1.8.1** — ochrana archívu a rozohranej hry, web offline, presná obnova z Excelu; od 1.8.0 vizuálny upgrade: 3D kocky, efekt pripísaných bodov, nová oslava víťaza, hra na TV na jednej obrazovke
 
 ---
 
@@ -50,6 +50,10 @@
 ---
 
 ## 🆕 Changelog
+
+### v1.8.1 — Ochrana dát *(2026-12-27)*
+
+- Opravené APK, offline web, obnova z Excelu, online archív, plné úložisko a poškodené dáta. Podrobnosti v [CHANGELOG.md](CHANGELOG.md).
 
 ### v1.8.0 — Vizuálny upgrade *(2026-12-22)*
 
@@ -512,4 +516,4 @@ Firestore odmietol zápis (napr. bezpečnostné pravidlá). Skontroluj `firestor
 
 ---
 
-**Aktuálna verzia:** 1.8.0
+**Aktuálna verzia:** 1.8.1

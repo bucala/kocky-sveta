@@ -23,7 +23,9 @@ import { SettingsMenu } from './screens/SettingsMenu.jsx';
 import { RulesView, RulesContent, RulesEditor } from './screens/RulesScreens.jsx';
 import { ArchiveScreen, ArchiveDetail } from './screens/ArchiveScreens.jsx';
 import { DEFAULT_RULES, mergeRulesWithDefaults, ruleFrom, isStrictMode } from './constants/rules.js';
-import { formatDateTime } from './lib/format.js';
+import { buildBackupWorkbook, parseBackupWorkbook, withoutDuplicates } from './lib/excelBackup.js';
+import { isPlayableGame, isValidGame, readStoredArchive, readStoredActive, cleanQuickValues, cleanPlayerNames, clearRescueData } from './lib/storedData.js';
+import { readUnsynced, writeUnsynced } from './online/unsynced.js';
 // Online obrazovka (a s ňou Firebase, ~450 kB) sa načíta až pri otvorení.
 const OnlineScreen = React.lazy(() => import('./screens/OnlineScreen.jsx').then(m => ({ default: m.OnlineScreen })));
 import { AdminScreen, AdminPinDialog, DEFAULT_ADMIN_SETTINGS } from './screens/AdminScreen.jsx';
@@ -31,7 +33,7 @@ import { PlayerStatsScreen } from './screens/PlayerStatsScreen.jsx';
 import { ScanImportScreen } from './screens/ScanImportScreen.jsx';
 import { useOnlineStore } from './online/onlineStore.ts';
 import { useRoomSubscription } from './online/useRoomSubscription.ts';
-import { decideRemoteActive, withNextRev, decideUndo } from './online/syncDecision.js';
+import { decideRemoteActive, withNextRev, decideUndo, findUnsyncedGames, mergeUnsyncedGames } from './online/syncDecision.js';
 import { computeWinners, computePlayerTotals as computeTotals } from './lib/tournamentEngine.js';
 
 import { sounds } from './lib/sounds.js';
@@ -253,6 +255,17 @@ export default function App() {
   const [lang, setLang] = useState('sk');
   // App poskytuje LangContext, preto useT() tu nefunguje – prekladá priamo podľa stavu.
   const t = (key, vars) => translate(lang, key, vars);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const activeRef = useRef(null);
+
+  // Neúspešný zápis do úložiska (plné alebo zablokované) – hlási ho main.jsx.
+  const [storageFailed, setStorageFailed] = useState(false);
+  useEffect(() => {
+    const onStorage = (e) => setStorageFailed(!e.detail.ok);
+    window.addEventListener('ks-storage', onStorage);
+    return () => window.removeEventListener('ks-storage', onStorage);
+  }, []);
 
   const [scoreDisplayMode, setScoreDisplayMode] = useState('delta');
   const [tournamentViewMode, setTournamentViewMode] = useState('basic');
@@ -334,13 +347,12 @@ export default function App() {
 
   // ─── Persistent Firestore listener — must live in App, not OnlineScreen,
   //     so it survives navigation away from the OnlineScreen component.
-  //     Rule 5: permission-denied means the recorder deleted the room while
-  //     the observer was watching. Silently leave — don't show the error icon.
+  //     Rule 5: permission-denied means the room was deleted while this device
+  //     was in it. Leave the room, keep the local game and tell the user.
   useRoomSubscription(onlineRoomId, setOnlineRoomState, (err) => {
     if (err.code === 'permission-denied') {
       useOnlineStore.getState().reset();
-      setActive(null);
-      setView('menu');
+      showAlert(translate(langRef.current, activeRef.current ? 'app.roomClosed.game' : 'app.roomClosed'), { title: translate(langRef.current, 'app.roomClosed.title') });
     } else {
       setOnlineStatus('error');
     }
@@ -412,6 +424,7 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
+      let loadedLang = 'sk';
       try { const r = await window.storage.get('rules');       if (r?.value) setrules(mergeRulesWithDefaults(JSON.parse(r.value))); }        catch {}
       try { const dm = await window.storage.get('scoreDisplayMode'); if (dm?.value) setScoreDisplayMode(JSON.parse(dm.value)); } catch {}
       try { const tvm = await window.storage.get('tournamentViewMode'); if (tvm?.value) setTournamentViewMode(JSON.parse(tvm.value)); } catch {}
@@ -423,14 +436,20 @@ export default function App() {
       try { const se = await window.storage.get('soundsEnabled'); if (se?.value) setSoundsEnabled(JSON.parse(se.value)); } catch {}
       try { const he = await window.storage.get('hapticEnabled'); if (he?.value) setHapticEnabled(JSON.parse(he.value)); } catch {}
       try { const ae = await window.storage.get('animationsEnabled'); if (ae?.value) setAnimationsEnabled(JSON.parse(ae.value)); } catch {}
-      try { const qv = await window.storage.get('quickValues'); if (qv?.value) { const parsed = JSON.parse(qv.value); if (Array.isArray(parsed) && parsed.length > 0) setQuickValues(parsed); } } catch {}
-      try { const kp = await window.storage.get('knownPlayers'); if (kp?.value) { const parsed = JSON.parse(kp.value); if (Array.isArray(parsed) && parsed.length > 0) setKnownPlayers(parsed); } } catch {}
+      try { const qv = await window.storage.get('quickValues'); if (qv?.value) { const parsed = JSON.parse(qv.value); const clean = cleanQuickValues(parsed); if (clean.length > 0) setQuickValues(clean); } } catch {}
+      try { const kp = await window.storage.get('knownPlayers'); if (kp?.value) { const clean = cleanPlayerNames(JSON.parse(kp.value)); if (clean.length > 0) setKnownPlayers(clean); } } catch {}
       try { const ex = await window.storage.get('extensions'); if (ex?.value) setExtensions(loadExtensions(JSON.parse(ex.value))); } catch {}
-      try { const lg = await window.storage.get('lang'); if (lg?.value) setLang(JSON.parse(lg.value)); } catch {}
-      try { const tr = await window.storage.get('tournaments'); if (tr?.value) setTournaments(JSON.parse(tr.value)); } catch {}
-      try { const a = await window.storage.get('active');      if (a?.value) setActive(JSON.parse(a.value)); }       catch {}
-      try { const as = await window.storage.get('adminSettings'); if (as?.value) setAdminSettings(JSON.parse(as.value)); } catch {}
+      try { const lg = await window.storage.get('lang'); if (lg?.value) { loadedLang = JSON.parse(lg.value) === 'en' ? 'en' : 'sk'; setLang(loadedLang); } } catch {}
+      // Nečitateľný archív alebo hra sa odloží bokom (nie prepíše prázdnym) a appka to oznámi.
+      const archive = readStoredArchive();
+      if (archive.games.length > 0) setTournaments(archive.games);
+      const activeGame = readStoredActive();
+      if (activeGame.game) setActive(activeGame.game);
+      try { const as = await window.storage.get('adminSettings'); if (as?.value) setAdminSettings({ ...DEFAULT_ADMIN_SETTINGS, ...JSON.parse(as.value) }); } catch {}
       setLoaded(true);
+      if (archive.damaged || activeGame.damaged) {
+        showAlert(translate(loadedLang, archive.damaged ? 'app.damaged.archive' : 'app.damaged.active', { n: archive.games.length }), { title: translate(loadedLang, 'app.damaged.title') });
+      }
     })();
   }, []);
 
@@ -528,8 +547,8 @@ export default function App() {
   //     re-run so rapid changes collapse into one write.
   //
   //  5. SMART ERROR HANDLING — permission-denied from onSnapshot means the room
-  //     was deleted while a peer was watching. It is handled silently: reset
-  //     store, clear local state, return to menu. All other errors set
+  //     was deleted while a peer was watching: reset the store, keep the local
+  //     game and show a message. All other errors set
   //     status='error' (shows the error icon).
   //
   //  6. CLEANUP ON LEAVE — unsubscribe is handled by useRoomSubscription's
@@ -548,6 +567,8 @@ export default function App() {
   const lastWrittenActiveJson       = useRef(null);
   const lastWrittenTournamentsJson  = useRef(null);
   const lastWrittenSkinRef          = useRef(null);
+  // Archív, ktorý má podľa nás server – porovnáva sa s ním po odmietnutom zápise.
+  const remoteArchiveRef            = useRef([]);
 
   // Counts activeTournament writes currently in-flight to Firestore.
   // remote→local is suppressed while this is > 0 — prevents any Firestore
@@ -560,6 +581,7 @@ export default function App() {
     lastWrittenActiveJson.current      = null;
     lastWrittenTournamentsJson.current = null;
     lastWrittenSkinRef.current         = null;
+    remoteArchiveRef.current           = [];
     pendingWriteCountRef.current       = 0;
     // Eagerly load the write module so syncActiveNow never has an async gap
     // between setting lastWrittenActiveJson and actually calling updateDoc.
@@ -646,6 +668,11 @@ export default function App() {
     }
     if ((window).__ksVerboseFirebase) console.log('[sync] remote→local APPLY — prev len:', lastWrittenActiveJson.current?.length, '→ new len:', remoteJson.length);
     lastWrittenActiveJson.current = remoteJson;
+    // Pokazená hra z miestnosti by zhodila celú aplikáciu – ponecháme lokálny stav.
+    if (parsed && !isPlayableGame(parsed)) {
+      console.error('[sync] remote activeTournament has an unexpected shape, ignored');
+      return;
+    }
     setActive(parsed);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onlineRoomId, onlineRoomState]);
@@ -664,7 +691,15 @@ export default function App() {
     lastWrittenTournamentsJson.current = remoteJson;
     let parsed = [];
     try { parsed = remoteJson ? JSON.parse(remoteJson) : []; } catch { parsed = []; }
-    setTournaments(Array.isArray(parsed) ? parsed : []);
+    const remoteGames = (Array.isArray(parsed) ? parsed : []).filter(isValidGame);
+    remoteArchiveRef.current = remoteGames;
+    // Hry, ktoré server odmietol uložiť, ostávajú na tomto zariadení.
+    const merged = mergeUnsyncedGames(remoteGames, readUnsynced(onlineRoomId));
+    const mergedJson = JSON.stringify(merged);
+    // Bez zmeny obsahu stav nemeníme: nový zápis by hneď znova zlyhal a točil by sa dookola.
+    if (mergedJson === JSON.stringify(syncTournamentsRef.current ?? [])) return;
+    if (merged === remoteGames) lastWrittenTournamentsJson.current = mergedJson;
+    setTournaments(merged);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onlineRoomId, onlineRoomState]);
 
@@ -680,9 +715,15 @@ export default function App() {
       lastWrittenTournamentsJson.current = curJson;
       import('./online/updateGameState.ts').then(({ updateGameState }) => {
         // Store as a JSON STRING — archived tournaments contain nested arrays.
-        updateGameState(onlineRoomId, { syncedTournaments: curJson }).catch((e) => {
+        updateGameState(onlineRoomId, { syncedTournaments: curJson }).then(() => {
+          remoteArchiveRef.current = cur;
+          writeUnsynced(onlineRoomId, []);
+        }).catch((e) => {
           console.error('[sync] tournaments write failed:', e);
           lastWrittenTournamentsJson.current = null;
+          // Zapamätať, čo server nemá, aby to ďalšia snímka miestnosti nezmazala.
+          writeUnsynced(onlineRoomId, findUnsyncedGames(cur, remoteArchiveRef.current));
+          setSyncWriteError(e.code || 'write-failed');
         });
       });
     }, 500);
@@ -788,7 +829,6 @@ export default function App() {
   // zapisovalo iné zariadenie (online), undo sa odmietne, aby neprepísalo cudzí zápis.
   const [undoStack, setUndoStack] = useState([]);
   const undoStackRef = useRef([]);
-  const activeRef = useRef(null);
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { undoStackRef.current = undoStack; }, [undoStack]);
 
@@ -996,79 +1036,7 @@ function startTournament(players, targetScore) {
     }
     const XLSX = (await import('xlsx')).default || await import('xlsx');
 
-    function getWinnerNames(tour) {
-      if (tour.winner === null || tour.winner === undefined) return [];
-      const arr = Array.isArray(tour.winner) ? tour.winner : [tour.winner];
-      return arr.map(i => tour.players[i]);
-    }
-    function winnerDisplay(tour) {
-      const names = getWinnerNames(tour);
-      if (names.length === 0) return '—';
-      if (names.length === 1) return names[0];
-      return `Remíza: ${names.join(', ')}`;
-    }
-
-    const wb = XLSX.utils.book_new();
-    const summaryRows = tournaments.map((tour, idx) => ({
-      '#': idx + 1,
-      'Začiatok': formatDateTime(tour.date),
-      'Koniec': tour.finishedAt ? formatDateTime(tour.finishedAt) : '—',
-      'Cieľ': tour.targetScore || 10000,
-      'Počet hráčov': tour.players.length,
-      'Hráči': tour.players.join(', '),
-      'Víťaz': winnerDisplay(tour),
-      'Stav': tour.status === 'finished' ? 'Dokončený' : tour.status === 'aborted' ? 'Nedokončený' : 'Aktívny'
-    }));
-    const summaryWs = XLSX.utils.json_to_sheet(summaryRows);
-    summaryWs['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 20 }, { wch: 8 }, { wch: 12 }, { wch: 30 }, { wch: 20 }, { wch: 14 }];
-    XLSX.utils.book_append_sheet(wb, summaryWs, 'Prehľad');
-
-    tournaments.forEach((tour, i) => {
-      const aoa = [];
-      const startedAt = new Date(tour.date);
-      const finishedAt = tour.finishedAt ? new Date(tour.finishedAt) : null;
-      const datePart = startedAt.toLocaleDateString('sk-SK', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\s/g, '');
-      const startTime = startedAt.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
-      const endTime = finishedAt ? finishedAt.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }) : '';
-      const timePart = endTime ? `${startTime}-${endTime}` : startTime;
-      aoa.push([`Hra ${datePart} ${timePart} — ${tour.players.join(', ')}`]);
-      aoa.push([]);
-      aoa.push(['Kolo', ...tour.players]);
-
-      const cumulative = new Array(tour.players.length).fill(0);
-      (tour.rounds || []).forEach((round, roundIndex) => {
-        const row = [roundIndex + 1];
-        for (let p = 0; p < tour.players.length; p++) {
-          const val = round[p];
-          if (typeof val === 'number') {
-            cumulative[p] += val;
-            row.push(cumulative[p]);
-          } else if (val === 'dash') {
-            row.push('—');
-          } else {
-            row.push(null);
-          }
-        }
-        aoa.push(row);
-      });
-
-      aoa.push(['MAX', ...cumulative]);
-      let winnerLine = '— Nedokončený turnaj';
-      const winnerNames = getWinnerNames(tour);
-      if (winnerNames.length === 1) {
-        const idx = Array.isArray(tour.winner) ? tour.winner[0] : tour.winner;
-        winnerLine = `🏆 Víťaz: ${winnerNames[0]} (${cumulative[idx]})`;
-      } else if (winnerNames.length > 1) {
-        const winnerArr = Array.isArray(tour.winner) ? tour.winner : [tour.winner];
-        const parts = winnerArr.map(idx => `${tour.players[idx]} (${cumulative[idx]})`);
-        winnerLine = `🏆 Remíza: ${parts.join(', ')}`;
-      }
-      aoa.push([winnerLine]);
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [{ wch: 6 }, ...tour.players.map(() => ({ wch: 14 }))];
-      XLSX.utils.book_append_sheet(wb, ws, `Hra ${i + 1}`.substring(0, 31));
-    });
-
+    const wb = buildBackupWorkbook(XLSX, tournaments);
     const fileName = `kocky-sveta-${new Date().toISOString().slice(0, 10)}.xlsx`;
     const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
 
@@ -1164,185 +1132,24 @@ function startTournament(players, targetScore) {
       const data = await file.arrayBuffer();
       const wb = XLSX.read(data, { type: 'array', cellFormula: false, cellHTML: false, sheetRows: 2000 });
 
-      const imported = [];
-      const skipped = [];
+      const { games, skipped } = parseBackupWorkbook(XLSX, wb, t);
+      // Archív sa mohol počas načítania súboru zmeniť, preto aktuálny stav z ref.
+      const current = syncTournamentsRef.current ?? [];
+      const { imported, duplicates } = withoutDuplicates(games, current);
 
-      for (const sheetName of wb.SheetNames) {
-        if (/prehľad|prehlad|summary/i.test(sheetName)) continue;
-
-        const ws = wb.Sheets[sheetName];
-        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
-        if (!aoa || aoa.length < 4) {
-          skipped.push(t('app.import.skip.short', { sheet: sheetName }));
-          continue;
-        }
-
-        const headerRow = aoa[0];
-        const headerText = (headerRow && headerRow[0] ? String(headerRow[0]) : '').trim();
-
-        const dateMatch = headerText.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
-        const timeMatch = headerText.match(/(\d{1,2}):(\d{2})(?:\s*[-–—]\s*(\d{1,2}):(\d{2}))?/);
-
-        let columnsRowIdx = -1;
-        for (let i = 0; i < Math.min(aoa.length, 6); i++) {
-          const row = aoa[i] || [];
-          if (row[0] && /^kolo$/i.test(String(row[0]).trim())) {
-            columnsRowIdx = i;
-            break;
-          }
-        }
-        if (columnsRowIdx < 0) {
-          skipped.push(t('app.import.skip.noRoundRow', { sheet: sheetName }));
-          continue;
-        }
-
-        const columnsRow = aoa[columnsRowIdx];
-        const players = [];
-        for (let c = 1; c < columnsRow.length; c++) {
-          const v = columnsRow[c];
-          if (v && String(v).trim()) players.push(String(v).trim());
-          else break;
-        }
-        if (players.length < 2) {
-          skipped.push(t('app.import.skip.noPlayers', { sheet: sheetName }));
-          continue;
-        }
-
-        const cumulativeRows = [];
-        for (let i = columnsRowIdx + 1; i < aoa.length; i++) {
-          const row = aoa[i] || [];
-          if (!row[0]) break; 
-          const firstCell = String(row[0]).trim();
-          if (/^max$/i.test(firstCell) || /^¤â$/i.test(firstCell) || /^suma$/i.test(firstCell)) break;
-          if (/víťaz|vitaz|🏆/i.test(firstCell)) break;
-          const roundNum = parseInt(firstCell, 10);
-          if (!Number.isFinite(roundNum)) break;
-          cumulativeRows.push(row.slice(1, 1 + players.length));
-        }
-        if (cumulativeRows.length === 0) {
-          skipped.push(t('app.import.skip.noRows', { sheet: sheetName }));
-          continue;
-        }
-
-        function isDash(v) {
-          if (v === null || v === undefined) return false;
-          const s = String(v).trim();
-          return s === '—' || s === '-' || s === '–' || s === '−';
-        }
-        function isEmpty(v) {
-          if (v === null || v === undefined) return true;
-          const s = String(v).trim();
-          return s === '';
-        }
-        function asNumber(v) {
-          if (typeof v === 'number') return v;
-          if (typeof v === 'string') {
-            const s = v.replace(/\s/g, '').replace(',', '.');
-            const n = parseFloat(s);
-            return Number.isFinite(n) ? n : null;
-          }
-          return null;
-        }
-
-        const rounds = cumulativeRows.map(() => new Array(players.length).fill(null));
-
-        for (let pIdx = 0; pIdx < players.length; pIdx++) {
-          let prevCum = 0;
-          let prevWasNumber = false;
-          for (let rIdx = 0; rIdx < cumulativeRows.length; rIdx++) {
-            const cell = cumulativeRows[rIdx][pIdx];
-            if (isDash(cell)) {
-              rounds[rIdx][pIdx] = 'dash';
-            } else if (isEmpty(cell)) {
-              rounds[rIdx][pIdx] = null;
-            } else {
-              const n = asNumber(cell);
-              if (n === null) {
-                rounds[rIdx][pIdx] = null;
-              } else {
-                const delta = prevWasNumber ? (n - prevCum) : n;
-                rounds[rIdx][pIdx] = delta;
-                prevCum = n;
-                prevWasNumber = true;
-              }
-            }
-          }
-        }
-
-        let winner = null;
-        for (let i = 0; i < aoa.length; i++) {
-          const row = aoa[i] || [];
-          const cell = row[0] ? String(row[0]) : '';
-          const m = cell.match(/(?:🏆|víťaz|vitaz)[^:]*:\s*([^\s(]+)/i);
-          if (m) {
-            const winnerName = m[1].trim();
-            const idx = players.findIndex(p => p.toLowerCase() === winnerName.toLowerCase());
-            if (idx >= 0) winner = idx;
-            break;
-          }
-        }
-
-        if (winner === null) {
-          const totals = players.map((_, pIdx) =>
-            rounds.reduce((s, r) => s + (typeof r[pIdx] === 'number' ? r[pIdx] : 0), 0)
-          );
-          const maxIdx = totals.indexOf(Math.max(...totals));
-          if (totals[maxIdx] >= 5000) winner = maxIdx;
-        }
-
-        let startDate = new Date();
-        let endDate = null;
-        if (dateMatch) {
-          const day = parseInt(dateMatch[1], 10);
-          const month = parseInt(dateMatch[2], 10) - 1;
-          const year = parseInt(dateMatch[3], 10);
-          let startH = 12, startM = 0, endH = null, endM = null;
-          if (timeMatch) {
-            startH = parseInt(timeMatch[1], 10);
-            startM = parseInt(timeMatch[2], 10);
-            if (timeMatch[3]) {
-              endH = parseInt(timeMatch[3], 10);
-              endM = parseInt(timeMatch[4], 10);
-            }
-          }
-          startDate = new Date(year, month, day, startH, startM);
-          if (endH !== null) endDate = new Date(year, month, day, endH, endM);
-        }
-
-        const totals = players.map((_, pIdx) =>
-          rounds.reduce((s, r) => s + (typeof r[pIdx] === 'number' ? r[pIdx] : 0), 0)
-        );
-        const maxTotal = Math.max(...totals);
-        const targetScore = maxTotal >= 7500 ? 10000 : (maxTotal >= 3500 ? 5000 : 10000);
-
-        const tournament = {
-          id: Date.now() + Math.floor(Math.random() * 1000) + imported.length,
-          date: startDate.toISOString(),
-          finishedAt: endDate ? endDate.toISOString() : startDate.toISOString(),
-          players,
-          rounds,
-          currentPlayer: 0,
-          currentRound: rounds.length,
-          status: winner !== null ? 'finished' : 'aborted',
-          winner,
-          confirmationPendingPlayer: null,
-          targetScore,
-          minWriteOff: 300,
-          imported: true,
-          importedFrom: sheetName,
-        };
-        imported.push(tournament);
+      if (imported.length === 0 && duplicates > 0) {
+        showAlert(t('app.import.allDuplicates'), { title: t('app.import.doneTitle') });
+        return;
       }
-
       if (imported.length === 0) {
         showAlert(`${t('app.import.none')}${skipped.length ? '\n\n' + t('app.import.skippedSheets') + '\n' + skipped.join('\n') : ''}`);
         return;
       }
 
-      const nextTournaments = [...imported, ...tournaments];
-      setTournaments(nextTournaments);
+      setTournaments(prev => [...imported, ...prev]);
 
       let msg = t(imported.length === 1 ? 'app.import.ok.one' : (imported.length < 5 ? 'app.import.ok.few' : 'app.import.ok.many'), { n: imported.length });
+      if (duplicates) msg += `\n\n${t('app.import.duplicates', { n: duplicates })}`;
       if (skipped.length) msg += `\n\n${t('app.import.skipped')}\n${skipped.join('\n')}`;
       showAlert(msg, { title: t('app.import.doneTitle') });
     } catch (err) {
@@ -1354,11 +1161,14 @@ function startTournament(players, targetScore) {
   async function clearAllData() {
     // Namiesto písania „VYMAZAŤ“ (na TV ovládači takmer nemožné) dvojité potvrdenie.
     const ok = await showConfirm(
-      t('app.clear.msg') + '\n\n' + t('app.clear.backup'),
+      t('app.clear.msg') + (onlineRoomId ? '\n\n' + t('app.clear.online') : '') + '\n\n' + t('app.clear.backup'),
       { title: t('app.clear.title'), confirmLabel: t('app.clear.confirm'), danger: true, doubleTap: true }
     );
     if (!ok) return;
 
+    // Najprv odpojiť z miestnosti, inak by sa prázdny archív odoslal všetkým.
+    useOnlineStore.getState().reset();
+    clearRescueData();
     setTournaments([]);
     setActive(null);
     setViewingTournament(null);
@@ -1552,6 +1362,23 @@ function startTournament(players, targetScore) {
           onSuccess={() => { setShowAdminPin(false); setView('admin'); }}
           onCancel={() => setShowAdminPin(false)}
         />
+      )}
+      {storageFailed && (
+        <div role="alert" className="fixed bottom-0 left-0 right-0 z-[9992] px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <div className="max-w-md mx-auto ks-card border-2 border-red-700/70 rounded-sm px-4 py-3 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <AlertCircle size={18} className="text-red-400 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <div className="ks-cream text-sm font-semibold ks-display">{t('app.storageFull')}</div>
+                <div className="ks-muted text-xs">{t('app.storageFull.sub')}</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              <button onClick={() => setStorageFailed(false)} className="ks-press border ks-border-sub ks-cream py-2 rounded-sm ks-mono text-xs">{t('app.storageFull.hide')}</button>
+              <button onClick={exportToExcel} className="ks-gold-bg ks-press py-2 rounded-sm ks-mono text-xs font-bold">{t('app.storageFull.backup')}</button>
+            </div>
+          </div>
+        </div>
       )}
       {syncWriteError && onlineRoomId && (
         <div className="fixed bottom-0 left-0 right-0 z-[9991] px-4 pb-[max(16px,env(safe-area-inset-bottom))]">

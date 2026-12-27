@@ -1,7 +1,7 @@
 {
   "name": "kocky-sveta",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.8.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -19,7 +19,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest --coverage",
     "privacy": "node scripts/build-privacy.mjs",
-    "e2e": "node e2e/smoke.mjs && node e2e/rules.mjs"
+    "e2e": "node e2e/smoke.mjs && node e2e/rules.mjs && node e2e/crisis.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

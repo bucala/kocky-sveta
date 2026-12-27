@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.1] — 2026-12-27 — Ochrana dát
+
+### Opravené (Fixed)
+
+- **APK bez hry**: súbor vo vydaní v1.8.0 neobsahoval webovú časť. Android build teraz zlyhá, keď hra chýba alebo má inú verziu (`android/web-assets-check.gradle`), a workflow skontroluje aj hotové APK.
+- **Web offline**: hra funguje bez internetu hneď po prvej návšteve aj po novej verzii. Service worker uloží celú hru ešte pred prepnutím na novú verziu.
+- **Obnova z Excelu**: zachová stav, cieľ, celé mená, remízu, čas aj pravidlá hry. Číta aj staršie zálohy a hry, ktoré v archíve už sú, preskočí.
+- **„Vymazať všetko“ v online miestnosti** najprv odpojí zariadenie, takže archív miestnosti ostane ostatným.
+- **Zrušená miestnosť** už nezmaže rozohranú hru na ostatných zariadeniach, zobrazí sa vysvetlenie.
+- **Plné úložisko**: appka upozorní, že sa zmeny neukladajú, a ponúkne zálohu.
+- **Poškodené dáta**: nečitateľný archív alebo hra sa odloží bokom namiesto prepísania; chybová obrazovka má tlačidlo „Opraviť aplikáciu“. Pokazené dáta z miestnosti appku nezhodia.
+- **Odmietnutý zápis archívu**: dohraná hra ostane na zariadení a zobrazí sa chyba.
+
+### Pridané (Added)
+
+- Testy zálohy, uložených dát a online archívu; test krízových situácií v prehliadači (`e2e/crisis.mjs`).
+
+---
+
 ## [1.8.0] — 2026-12-22 — Vizuálny upgrade
 
 ### Pridané (Added)

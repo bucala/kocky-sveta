@@ -1,0 +1,22 @@
+// Poistka: APK/AAB sa nesmie zostaviť bez hry ani so starou hrou. Web kopíruje do
+// app/src/main/assets/public až `npx cap sync android`; tento priečinok nie je v Gite.
+gradle.taskGraph.whenReady { graph ->
+    def packages = graph.allTasks.any { it.project == project && it.name ==~ /(assemble|bundle|package|install).*/ }
+    if (!packages) return
+
+    def web = file("src/main/assets/public")
+    def index = new File(web, "index.html")
+    def worker = new File(web, "sw.js")
+    def expected = project.android.defaultConfig.versionName
+    def hint = "V koreni projektu spusti:  npm ci && npm run build-android  a potom build zopakuj."
+
+    def script = index.isFile() ? (index.text =~ /assets\/index-[^"']+\.js/) : null
+    if (script == null || !script.find() || !new File(web, script.group()).isFile()) {
+        throw new GradleException("APK by neobsahovalo hru: chýbajú webové súbory v ${web}. ${hint}")
+    }
+    def built = worker.isFile() ? (worker.text =~ /kocky-sveta-(\d+\.\d+\.\d+)-/) : null
+    def version = built != null && built.find() ? built.group(1) : "neznáma"
+    if (version != expected) {
+        throw new GradleException("APK ${expected} by obsahovalo hru vo verzii ${version}. ${hint}")
+    }
+}
