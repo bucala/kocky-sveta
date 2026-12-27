@@ -1,3 +1,12 @@
+## Čo je nové v 1.8.1
+
+- 📱 Opravené APK: súbor vo verzii 1.8.0 neobsahoval hru. Novú verziu nainštaluj cez pôvodnú, neodinštaluj ju, prišiel by si o archív.
+- 📴 Web funguje offline hneď po prvej návšteve aj po aktualizácii.
+- 📊 Obnova z Excelu vráti hry presne a nezdvojí ich.
+- 🛡️ Lepšia ochrana archívu a rozohranej hry: pri plnom úložisku, poškodených dátach aj po zrušení online miestnosti.
+
+---
+
 ## Čo je nové v 1.8.0
 
 - 🎲 Skutočné 3D kocky v menu sa samy prehadzujú, ťukni a hoď. Každý skin má vlastné.

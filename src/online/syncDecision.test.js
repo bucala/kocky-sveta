@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decideRemoteActive, withNextRev, decideUndo, gameFingerprint } from './syncDecision.js';
+import { decideRemoteActive, withNextRev, decideUndo, gameFingerprint, findUnsyncedGames, mergeUnsyncedGames } from './syncDecision.js';
 
 const game = (over = {}) => ({ id: 7, rev: 3, rounds: [[300, 0]], currentPlayer: 1, currentRound: 0, ...over });
 
@@ -89,5 +89,22 @@ describe('decideUndo', () => {
 
   it('odtlačok ignoruje nehernú zmenu', () => {
     expect(gameFingerprint({ ...after, presence: 1 })).toBe(gameFingerprint(after));
+  });
+});
+
+describe('odmietnutý zápis archívu', () => {
+  const a = { id: 1, v: 1 };
+  const b = { id: 2, v: 1 };
+  it('nájde nové a zmenené hry', () => {
+    expect(findUnsyncedGames([b, { ...a, v: 2 }], [a])).toEqual([b, { ...a, v: 2 }]);
+    expect(findUnsyncedGames([a], [a])).toEqual([]);
+  });
+  it('snímka miestnosti neodoslané hry nezmaže', () => {
+    expect(mergeUnsyncedGames([a], [b])).toEqual([b, a]);
+    expect(mergeUnsyncedGames([a, b], [{ ...a, v: 2 }])).toEqual([{ ...a, v: 2 }, b]);
+  });
+  it('bez neodoslaných hier platí miestnosť', () => {
+    const remote = [a];
+    expect(mergeUnsyncedGames(remote, [])).toBe(remote);
   });
 });

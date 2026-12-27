@@ -9,6 +9,10 @@ import './skin-effects.css';
 import './visual.css';
 
 // ─── window.storage polyfill — namapovanie na localStorage ──────────────
+// Neúspešný zápis (plné úložisko) sa nesmie stratiť potichu – App zobrazí varovanie.
+const failedKeys = new Set();
+const reportStorage = (ok) => window.dispatchEvent(new CustomEvent('ks-storage', { detail: { ok } }));
+
 if (typeof window !== 'undefined' && !window.storage) {
   window.storage = {
     async get(key) {
@@ -21,12 +25,19 @@ if (typeof window !== 'undefined' && !window.storage) {
     async set(key, value) {
       try {
         localStorage.setItem(key, value);
+        if (failedKeys.delete(key) && failedKeys.size === 0) reportStorage(true);
         return { key, value, shared: false };
-      } catch { return null; }
+      } catch (e) {
+        console.error('[storage] zápis zlyhal:', key, e?.name);
+        failedKeys.add(key);
+        reportStorage(false);
+        return null;
+      }
     },
     async delete(key) {
       try {
         localStorage.removeItem(key);
+        if (failedKeys.delete(key) && failedKeys.size === 0) reportStorage(true);
         return { key, deleted: true, shared: false };
       } catch { return null; }
     },

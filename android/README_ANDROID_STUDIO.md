@@ -3,7 +3,7 @@
 ## Requirements
 - Android Studio Hedgehog 2023.1.1 or newer
 - JDK 17 (bundled with Android Studio)
-- Android SDK API 35 (compileSdk)
+- Android SDK API 36 (compileSdk)
 - Node.js 18+ and npm
 
 ---
@@ -85,7 +85,10 @@ android/
    ```
 
 ### Release APK
+The web app is not in Git. Always copy it into the project first, otherwise the build stops
+with "APK by neobsahovalo hru" (`web-assets-check.gradle`):
 ```bash
+npm ci && npm run build-android   # project root
 cd android
 ./gradlew assembleRelease
 ```
@@ -124,9 +127,9 @@ keygen.bat     # Windows
 |-------|-------|
 | App ID | `sk.bucala.kockysveta` |
 | App Name | Kocky sveta |
-| Version | 1.2.3 (versionCode 3) |
+| Version | see `versionName` / `versionCode` in `app/build.gradle` |
 | Min SDK | API 22 (Android 5.1) |
-| Target SDK | API 35 (Android 15) |
+| Target SDK | API 36 (Android 16) |
 | Architecture | Capacitor + React/Vite |
 
 ---

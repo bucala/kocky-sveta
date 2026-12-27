@@ -120,6 +120,15 @@ jobs:
             "$RUNNER_TEMP/android-signing/apk-certificate.txt" \
             "$RUNNER_TEMP/android-signing/certificate.der"
 
+      - name: 🎲 Verify the game is inside the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=$(find android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          unzip -l "$apk" > "$RUNNER_TEMP/apk-files.txt"
+          grep -q 'assets/public/index.html' "$RUNNER_TEMP/apk-files.txt"
+          grep -Eq 'assets/public/assets/index-.*\.js' "$RUNNER_TEMP/apk-files.txt"
+
       - name: 📤 Upload APK artifact
         uses: actions/upload-artifact@v7
         with:

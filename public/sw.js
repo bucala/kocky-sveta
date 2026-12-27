@@ -10,20 +10,27 @@
 
 const CACHE_NAME = 'kocky-sveta-__BUILD_ID__';
 const PRECACHE_URLS = [
-  './',
-  './index.html',
   './manifest.json',
   './favicon.svg',
   './icon-192.png',
   './icon-512.png',
 ];
 
+// Zoznam súborov hry dosadí plugin vo vite.config.js pri builde.
+const APP_FILES = [/*__APP_FILES__*/];
+const FONT_FILES = [/*__FONT_FILES__*/];
+
+// Nová verzia sa nainštaluje až vtedy, keď je v cache celá hra. Inak ostane pôvodný
+// service worker aj s jeho cache a hra funguje offline ďalej.
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const fresh = (url) => new Request(url, { cache: 'no-cache' });
+    await cache.addAll(['./', './index.html', ...APP_FILES].map(fresh));
+    // Ikony a písma sú doplnok, ich výpadok inštaláciu nezastaví.
+    await Promise.allSettled([...PRECACHE_URLS, ...FONT_FILES].map((url) => cache.add(url)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
