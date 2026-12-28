@@ -1,6 +1,6 @@
 ## Čo je nové v 1.9.0
 
-- 🔊 Nové zvuky a vlastná obrazovka nastavenia: hlasitosť každej skupiny, ukážky, dve zvukové sady.
+- 🔊 Nové zvuky a vlastná obrazovka nastavenia: hlasitosť každej skupiny, ukážky, dve zvukové sady. Ťukni na kocky v menu a zahrkocú.
 - 🎙️ Komentátor hry s mužským alebo ženským hlasom: číta zápisy, funny hlášky, dôležité oznámenia aj víťaza. Každú časť zapneš zvlášť v Nastavenia, Zvuky, hlas a vibrácie.
 - 😜 Funny hlášky si zapneš zvlášť pre každý režim. Zapisovateľ ich má vypnuté.
 - 🔁 Odveta jedným ťuknutím, aj s iným začínajúcim hráčom.

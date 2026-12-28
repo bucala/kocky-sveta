@@ -13,9 +13,13 @@ import funny from '../assets/sounds/funny.mp3?url&no-inline';
 import start from '../assets/sounds/start.mp3?url&no-inline';
 import win from '../assets/sounds/win.mp3?url&no-inline';
 import click from '../assets/sounds/click.mp3?url&no-inline';
-import { DEFAULT_SOUND_SETTINGS, soundGain } from './soundSettings.js';
+import dice1 from '../assets/sounds/dice1.mp3?url&no-inline';
+import dice2 from '../assets/sounds/dice2.mp3?url&no-inline';
+import dice3 from '../assets/sounds/dice3.mp3?url&no-inline';
+import dice4 from '../assets/sounds/dice4.mp3?url&no-inline';
+import { DEFAULT_SOUND_SETTINGS, SOUND_GROUPS, soundGain } from './soundSettings.js';
 
-const FILES = { score, bank, dash, penalty, undo, turn, milestone, drama, funny, start, win, click };
+const FILES = { score, bank, dash, penalty, undo, turn, milestone, drama, funny, start, win, click, dice1, dice2, dice3, dice4 };
 
 // [frekvencia Hz, začiatok s, dĺžka s, hlasitosť, tvar vlny]
 const TONES = {
@@ -32,6 +36,7 @@ const TONES = {
   win: [[523, 0, 0.35, 0.18, 'triangle'], [659, 0.14, 0.35, 0.18, 'triangle'], [784, 0.28, 0.35, 0.18, 'triangle'], [1047, 0.42, 0.35, 0.18, 'triangle']],
   click: [[880, 0, 0.06, 0.12, 'sine']],
 };
+for (const d of SOUND_GROUPS.dice) TONES[d] = [[1250, 0, 0.04, 0.1, 'square'], [980, 0.09, 0.04, 0.09, 'square'], [1120, 0.2, 0.04, 0.07, 'square'], [900, 0.29, 0.03, 0.05, 'square']];
 
 let ctx = null;
 let settings = DEFAULT_SOUND_SETTINGS;
@@ -102,6 +107,11 @@ export const sounds = {
   play(name) {
     const gain = soundGain(settings, name);
     if (gain > 0) playNow(name, gain);
+  },
+  // Hod kociek v menu: zakaždým iná nahrávka. Prvé ťuknutie počká na jej načítanie.
+  dice() {
+    const list = SOUND_GROUPS.dice;
+    return this.preview(list[Math.floor(Math.random() * list.length)]);
   },
   // Ukážka v nastaveniach počká na nahrávku, aby nezaznel náhradný tón.
   async preview(name) {

@@ -13,6 +13,7 @@ export const SOUND_GROUPS = {
   events: ['milestone', 'drama'],
   funny: ['funny'],
   result: ['win', 'start'],
+  dice: ['dice1', 'dice2', 'dice3', 'dice4'],
   click: ['click'],
 };
 const GROUP_OF = Object.fromEntries(Object.entries(SOUND_GROUPS).flatMap(([g, list]) => list.map((s) => [s, g])));
@@ -21,7 +22,7 @@ export const DEFAULT_SOUND_SETTINGS = {
   enabled: true,
   volume: 80,      // 0–100 %
   pack: 'real',    // 'real' = nahrávky, 'tones' = jednoduché tóny
-  levels: { score: 3, dash: 2, penalty: 3, turn: 2, events: 2, funny: 2, result: 3, click: 0 },
+  levels: { score: 3, dash: 2, penalty: 3, turn: 2, events: 2, funny: 2, result: 3, dice: 3, click: 0 },
   voice: 'off',    // 'off' | 'turn' = kto je na ťahu | 'full' = aj zapísané body
   speaker: 'male',
   comment: { funny: true, info: true, result: true }, // čo hovorí komentátor

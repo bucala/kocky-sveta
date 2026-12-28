@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Pridané (Added)
 
-- **Nové zvuky** z ElevenLabs (`src/assets/sounds`, 12 nahrávok, spolu 140 kB): zápis, zápis nad 1 000 bodov, čiarka, penalizácia, vrátenie, nový líder, rozhodovanie o výhre, hláška, ťah, začiatok, výhra, tlačidlo. Fungujú offline. Znejú aj na zariadení, ktoré hru len sleduje online.
-- **Obrazovka „Zvuky, hlas a vibrácie“**: celková hlasitosť, zvuková sada (skutočné zvuky / jednoduché tóny), štyri úrovne hlasitosti pre každú z 8 skupín a ukážka. Zvuk tlačidiel je predvolene vypnutý.
+- **Nové zvuky** z ElevenLabs (`src/assets/sounds`, 16 nahrávok, spolu 180 kB): zápis, zápis nad 1 000 bodov, čiarka, penalizácia, vrátenie, nový líder, rozhodovanie o výhre, hláška, ťah, začiatok, výhra, tlačidlo, hod kociek po ťuknutí na kocky v menu. Fungujú offline. Znejú aj na zariadení, ktoré hru len sleduje online.
+- **Obrazovka „Zvuky, hlas a vibrácie“**: celková hlasitosť, zvuková sada (skutočné zvuky / jednoduché tóny), štyri úrovne hlasitosti pre každú z 9 skupín a ukážka. Zvuk tlačidiel je predvolene vypnutý.
 - **Komentátor hry**: slovenský dabing z ElevenLabs, mužský a ženský hlas (`src/assets/voice`, 2 × 68 nahrávok, 1,6 MB, offline). Samostatne sa zapína čítanie po zápise (predvolene vypnuté), funny hlášky, informačné hlášky a oznámenie víťaza. Dabing hovorí všeobecne; mená číta voľba „Zariadenie“ (Android cez `SpeechPlugin.java`, web cez hlas prehliadača).
 - **Funny hlášky podľa režimu zobrazenia**: šesť prepínačov, Zapisovateľ je predvolene vypnutý. Hlášky sa ukážu aj na sledujúcich zariadeniach, nielen na tom, kde sa zapisuje.
 - **Odveta** z detailu dohranej hry: rovnakí hráči a cieľ, voliteľne začína ďalší hráč.

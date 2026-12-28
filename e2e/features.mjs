@@ -104,6 +104,17 @@ const queue = [
     await page.getByRole('switch', { name: /^Zapisovateľ/ }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('funnyModes')).recorder === true);
   }),
+  () => scenario('ťuknutie na kocky v menu znie ako hod', { soundsEnabled: true }, async ({ page, eq, see }) => {
+    await see('Archív turnajov');
+    const dice = page.locator('.ks-dice-hero');
+    await page.waitForTimeout(5200); // kocky sa medzitým samy prehodia
+    eq(await page.evaluate(() => window.__played.length), 0, 'samovoľný hod je tichý');
+    await dice.click();
+    await page.waitForFunction(() => window.__played.length === 1);
+    await dice.click();
+    await page.waitForFunction(() => window.__played.length === 2);
+    eq((await page.evaluate(() => window.__played)).every((d) => d > 0.7), true, 'nahrávka hodu, nie tón');
+  }),
   () => scenario('nastavenie zvukov a veľkosť textu', { soundsEnabled: true }, async ({ page, click, eq, shot, see }) => {
     await click(/Nastavenia/); await click(/Zvuky, hlas/);
     await page.waitForTimeout(500); await shot('sounds');
