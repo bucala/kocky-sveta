@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "sk.bucala.kockysveta",
+      "sha256_cert_fingerprints": ["92:63:9C:64:D9:18:DA:9C:3D:EA:77:D8:34:EC:7E:41:C8:40:67:4A:1F:A3:FA:48:A6:42:25:5B:A8:C9:FD:E3"]
+    }
+  }
+]

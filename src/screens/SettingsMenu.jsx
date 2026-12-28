@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { Trash2, Settings, AlertCircle, AlertTriangle, ChevronRight, Download, Upload, Edit3, FileSpreadsheet, Layers, Monitor, Bell, Wifi, Info, Shield, ScanLine } from 'lucide-react';
+import { Trash2, Settings, AlertCircle, AlertTriangle, ChevronRight, Download, Upload, Edit3, FileSpreadsheet, Layers, Monitor, Bell, Wifi, Info, Shield, ScanLine, Volume2 } from 'lucide-react';
 import { Header } from '../components/ui.jsx';
+import { ToggleRow } from '../atoms/ToggleRow.jsx';
+import { VIEW_MODES } from '../lib/displayPrefs.js';
 import { useT } from '../lib/i18n.js';
 import { version as APP_VERSION } from '../../package.json';
 
@@ -15,7 +17,7 @@ const VIEW_MODE_KEYS = {
   combined: 'settings.viewmode.combined',
 };
 
-export function SettingsMenu({ onBack, onOnline, onRulesEditor, onExport, onImport, onClearAll, onArchive, onScan, tournamentCount, selectedSkin, onSkinChange, selectedFont, onFontChange, tournamentViewMode, onTournamentViewModeChange, onViewModes, onVisualAndSkins, funnyWindowsDisplayMode, onFunnyWindowsDisplayModeChange, onAdmin, onShowEgg, onPrivacy }) {
+export function SettingsMenu({ onBack, onOnline, onRulesEditor, onExport, onImport, onClearAll, onArchive, onScan, tournamentCount, selectedSkin, onSkinChange, selectedFont, onFontChange, tournamentViewMode, onTournamentViewModeChange, onViewModes, onVisualAndSkins, funnyWindowsDisplayMode, onFunnyWindowsDisplayModeChange, onAdmin, onShowEgg, onPrivacy, onSounds, soundSettings, funnyModes, onFunnyModesChange }) {
   const t = useT();
   const fileInputRef = useRef(null);
   const [eggClicks, setEggClicks] = useState(0);
@@ -99,6 +101,32 @@ export function SettingsMenu({ onBack, onOnline, onRulesEditor, onExport, onImpo
             ))}
           </div>
         </div>
+
+        <div className="ks-card w-full p-4 rounded-sm">
+          <div className="ks-display ks-cream text-xl font-semibold">{t('settings.funnymodes')}</div>
+          <div className="ks-muted text-sm mb-3">{t(funnyWindowsDisplayMode === 'suppressed' ? 'settings.funnymodes.suppressed' : 'settings.funnymodes.sub')}</div>
+          <div className="grid sm:grid-cols-2 gap-2">
+            {VIEW_MODES.map((mode) => (
+              <ToggleRow key={mode} compact title={t(VIEW_MODE_KEYS[mode])}
+                subtitle={mode === tournamentViewMode ? t('settings.funnymodes.current') : undefined}
+                enabled={funnyModes[mode]} onToggle={() => onFunnyModesChange({ ...funnyModes, [mode]: !funnyModes[mode] })} />
+            ))}
+          </div>
+        </div>
+
+        <button onClick={onSounds}
+          className="ks-card w-full p-4 rounded-sm flex items-center gap-4 ks-press text-left">
+          <div className="w-12 h-12 rounded-sm border ks-border-sub flex items-center justify-center">
+            <Volume2 size={22} className="ks-gold" />
+          </div>
+          <div className="flex-1">
+            <div className="ks-display ks-cream text-xl font-semibold">{t('sound.title')}</div>
+            <div className="ks-muted text-sm">
+              {soundSettings.enabled ? t('sound.summary.on', { n: soundSettings.volume }) : t('visual.sound.off')} · {t(`sound.voice.summary.${soundSettings.voice === 'off' ? 'off' : 'on'}`)}
+            </div>
+          </div>
+          <ChevronRight className="ks-muted" size={20} />
+        </button>
 
         <button onClick={onVisualAndSkins}
           className="ks-card w-full p-4 rounded-sm flex items-center gap-4 ks-press text-left">

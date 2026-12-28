@@ -142,7 +142,7 @@ export function SkinSelector({ selectedSkin, onSkinChange }) {
             style={{ minHeight: '120px', background: bgMain, borderColor: active ? accent : 'rgba(255,255,255,0.12)' }}
           >
             {active && (
-              <div className="absolute top-3 right-3 ks-mono font-bold text-[13px] tracking-wider" style={{ color: accent }}>
+              <div className="absolute top-3 right-3 ks-mono font-bold text-[0.8125rem] tracking-wider" style={{ color: accent }}>
                 ✦ {t('ui.active.m')}
               </div>
             )}
@@ -179,7 +179,7 @@ export function FontSelector({ selectedFont, onFontChange }) {
             onClick={() => onFontChange(font.id)}
             className={`ks-press rounded-sm p-3 border-2 transition-all flex flex-col items-center text-center ks-card ${active ? 'ks-card-prom ks-border-accent' : 'ks-border-sub hover:shadow-md'}`}
           >
-            {active && <div className="ks-mono ks-gold text-[9px] tracking-[0.18em] mb-1">✦ {t('ui.active.n')}</div>}
+            {active && <div className="ks-mono ks-gold text-[0.5625rem] tracking-[0.18em] mb-1">✦ {t('ui.active.n')}</div>}
             <div className="ks-cream text-base font-semibold leading-tight" style={{ fontFamily: font.stack }}>
               {font.name}
             </div>

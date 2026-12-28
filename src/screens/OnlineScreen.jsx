@@ -1,13 +1,15 @@
 // src/screens/OnlineScreen.jsx
 import React, { useState, useRef, useEffect } from 'react';
 import { friendlyFirebaseError } from '../online/errors.js';
-import { showConfirm } from '../components/Dialogs.jsx';
+import { showAlert, showConfirm } from '../components/Dialogs.jsx';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { Wifi, WifiOff, AlertCircle, ChevronLeft, Copy, Check, LogOut, Info, User, Users, MessageCircle, Send, X, Trash2, Shield } from 'lucide-react';
 import { useOnlineStore } from '../online/onlineStore.ts';
 import { createRoom } from '../online/createRoom.ts';
 import { joinRoom } from '../online/joinRoom.ts';
 import { updateGameState } from '../online/updateGameState.ts';
+import { QrCode } from '../components/QrCode.jsx';
+import { roomLink } from '../lib/roomLink.js';
 import { useT, useLang } from '../lib/i18n.js';
 
 const MAX_CHAT_MESSAGES = 100;
@@ -72,7 +74,7 @@ function ChatPanel({ roomId, myUid, roomState, deviceName, onClose }) {
                 {!isMe && <div className="ks-gold text-xs ks-mono mb-0.5 font-semibold">{m.author}</div>}
                 <div className="break-words">{m.text}</div>
               </div>
-              <div className="ks-muted text-[10px] mt-0.5 px-1">{fmt(m.ts)}</div>
+              <div className="ks-muted text-[0.625rem] mt-0.5 px-1">{fmt(m.ts)}</div>
             </div>
           );
         })}
@@ -157,12 +159,22 @@ function ActivePlayersPanel({ roomState, myUid }) {
   );
 }
 
-export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName }) {
+export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName, invite = null, onInviteDone }) {
   const t = useT();
   const lang = useLang();
   const { roomId, uid: myUid, roomState, status, setRoomId, setUid, setRoomState, setStatus, reset } = useOnlineStore();
 
-  const [joinCode, setJoinCode] = useState('');
+  const [joinCode, setJoinCode] = useState(invite || '');
+  const [fromQr, setFromQr] = useState(!!invite);
+  // Kód z QR sa len predvyplní; v inej miestnosti treba najprv odísť.
+  useEffect(() => {
+    if (!invite) return;
+    if (roomId && roomId !== invite) showAlert(t('online.qr.busy', { code: invite, current: roomId }), { title: t('online.qr.busyTitle') });
+    setJoinCode(invite);
+    setFromQr(true);
+    onInviteDone?.();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invite]);
   const [joinErr, setJoinErr] = useState('');
   const [createErr, setCreateErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -283,12 +295,14 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
           <>
             <div className="ks-card border ks-border-sub rounded-sm overflow-hidden">
               <div className="px-4 py-4 space-y-4">
+                {fromQr && joinCode && <p className="ks-gold text-sm" role="status">{t('online.qr.ready', { code: joinCode })}</p>}
                 <div>
                   <label className="ks-muted text-xs ks-mono block mb-1">{t('online.code.label')}</label>
                   <input
                     value={joinCode}
                     onChange={(e) => {
                       setJoinCode(e.target.value.toUpperCase().slice(0, 8));
+                      setFromQr(false);
                       setJoinErr('');
                       setCreateErr('');
                     }}
@@ -381,7 +395,9 @@ export function OnlineScreen({ onBack, activeSkin, activeRules, defaultRoomName 
 
               <div className="px-4 py-6 text-center">
                 <div className="ks-gold ks-mono text-5xl font-bold tracking-widest mb-2">{roomId}</div>
-                <div className="ks-muted text-xs">{t('online.share')}</div>
+                <div className="ks-muted text-xs mb-4">{t('online.share')}</div>
+                <QrCode text={roomLink(roomId)} label={t('online.qr.aria', { code: roomId })} />
+                <div className="ks-muted text-xs mt-2">{t('online.qr.hint')}</div>
                 {useName && name.trim() && (
                   <div className="mt-3 flex items-center justify-center gap-1.5 ks-muted text-xs">
                     <User size={12} />

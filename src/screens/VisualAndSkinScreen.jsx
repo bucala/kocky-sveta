@@ -1,8 +1,9 @@
 import React from 'react';
-import { Volume2, Zap, Sparkles, Users, Crown, BarChart2, Smartphone, Trophy, Hash, Layers, Bell, Dices, Image } from 'lucide-react';
+import { Zap, Sparkles, Users, Crown, BarChart2, Trophy, Hash, Layers, Bell, Dices, Image } from 'lucide-react';
 import { Header, SkinSelector, FontSelector } from '../components/ui.jsx';
 import { ToggleRow } from '../atoms/ToggleRow.jsx';
 import { EFFECT_MODES } from '../lib/effects.js';
+import { TEXT_SCALES } from '../lib/displayPrefs.js';
 import { useT } from '../lib/i18n.js';
 
 const LANG_OPTIONS = [
@@ -13,8 +14,7 @@ const LANG_OPTIONS = [
 export function VisualAndSkinScreen({
   onBack, selectedSkin, onSkinChange, selectedFont, onFontChange,
   tournamentViewMode, onTournamentViewModeChange, onViewModes,
-  soundsEnabled, onSoundsToggle, animationsEnabled, onAnimationsToggle,
-  hapticEnabled, onHapticToggle,
+  textScale, onTextScaleChange, animationsEnabled, onAnimationsToggle,
   extensions = {}, onExtensionsChange, effectsLevel = 'full',
   lang = 'sk', onLangChange,
 }) {
@@ -55,23 +55,15 @@ export function VisualAndSkinScreen({
           ))}
         </div>
 
-        {/* Zvuky */}
-        <div className="ks-mono ks-gold text-xs px-1 pt-2">{t('visual.sound.section')}</div>
-        <div className="space-y-2">
-          <ToggleRow
-            icon={Volume2}
-            title={t('visual.sound.title')}
-            subtitle={soundsEnabled ? t('visual.sound.on') : t('visual.sound.off')}
-            enabled={soundsEnabled}
-            onToggle={onSoundsToggle}
-          />
-          <ToggleRow
-            icon={Smartphone}
-            title={t('visual.haptic.title')}
-            subtitle={hapticEnabled ? t('visual.haptic.on') : t('visual.haptic.off')}
-            enabled={hapticEnabled}
-            onToggle={onHapticToggle}
-          />
+        {/* Veľkosť textu */}
+        <div className="ks-mono ks-gold text-xs px-1 pt-2">{t('visual.scale.section')}</div>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('visual.scale.section')}>
+          {Object.keys(TEXT_SCALES).map((id) => (
+            <button key={id} aria-pressed={textScale === id} onClick={() => onTextScaleChange(id)}
+              className={`ks-press px-2 py-3 rounded-sm border ks-body font-semibold ${textScale === id ? 'ks-border-accent ks-cream' : 'ks-border-sub ks-muted'}`}>
+              {t(`visual.scale.${id}`)}
+            </button>
+          ))}
         </div>
 
         {/* Animácie */}
@@ -99,7 +91,7 @@ export function VisualAndSkinScreen({
                   const on = (extensions.effects || 'auto') === mode;
                   return (
                     <button key={mode} aria-pressed={on} onClick={() => onExtensionsChange?.({ ...extensions, effects: mode })}
-                      className={`ks-press px-2 py-2.5 rounded-sm border ks-body text-sm font-semibold ${on ? 'ks-border-accent ks-cream' : 'ks-border-sub ks-muted'}`}>
+                      className={`ks-press min-w-0 px-1 py-2.5 rounded-sm border ks-body text-sm font-semibold ${on ? 'ks-border-accent ks-cream' : 'ks-border-sub ks-muted'}`}>
                       {t(`visual.fx.${mode}`)}
                     </button>
                   );

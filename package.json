@@ -1,7 +1,7 @@
 {
   "name": "kocky-sveta",
   "private": true,
-  "version": "1.8.1",
+  "version": "1.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -19,7 +19,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest --coverage",
     "privacy": "node scripts/build-privacy.mjs",
-    "e2e": "node e2e/smoke.mjs && node e2e/rules.mjs && node e2e/crisis.mjs"
+    "e2e": "node e2e/smoke.mjs && node e2e/rules.mjs && node e2e/crisis.mjs && node e2e/features.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -34,6 +34,7 @@
     "@fontsource/crimson-pro": "^5.3.1",
     "firebase": "^12.19.0",
     "lucide-react": "^0.577.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",

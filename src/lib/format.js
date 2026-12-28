@@ -6,6 +6,11 @@ export function formatDateTime(iso, locale = 'sk-SK') {
   return d.toLocaleString(locale, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+export function formatDate(value, locale = 'sk-SK') {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(locale, { day: 'numeric', month: 'numeric', year: 'numeric' });
+}
+
 export function formatDuration(startIso, endIso) {
   if (!startIso || !endIso) return null;
   const ms = new Date(endIso) - new Date(startIso);

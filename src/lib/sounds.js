@@ -1,82 +1,107 @@
-let _ctx = null;
-let _enabled = true;
+// Zvuky hry. Nahrávky (src/assets/sounds, vyrobené v ElevenLabs) sa prehrávajú cez
+// Web Audio, takže viac zvukov môže znieť naraz a hlasitosť sa dá meniť po skupinách.
+// Kým sa nahrávka nenačíta, alebo pri sade „Jednoduché tóny“, znejú krátke tóny.
+import score from '../assets/sounds/score.mp3?url&no-inline';
+import bank from '../assets/sounds/bank.mp3?url&no-inline';
+import dash from '../assets/sounds/dash.mp3?url&no-inline';
+import penalty from '../assets/sounds/penalty.mp3?url&no-inline';
+import undo from '../assets/sounds/undo.mp3?url&no-inline';
+import turn from '../assets/sounds/turn.mp3?url&no-inline';
+import milestone from '../assets/sounds/milestone.mp3?url&no-inline';
+import drama from '../assets/sounds/drama.mp3?url&no-inline';
+import funny from '../assets/sounds/funny.mp3?url&no-inline';
+import start from '../assets/sounds/start.mp3?url&no-inline';
+import win from '../assets/sounds/win.mp3?url&no-inline';
+import click from '../assets/sounds/click.mp3?url&no-inline';
+import { DEFAULT_SOUND_SETTINGS, soundGain } from './soundSettings.js';
 
-function ctx() {
-  if (!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
-  return _ctx;
+const FILES = { score, bank, dash, penalty, undo, turn, milestone, drama, funny, start, win, click };
+
+// [frekvencia Hz, začiatok s, dĺžka s, hlasitosť, tvar vlny]
+const TONES = {
+  score: [[660, 0, 0.09, 0.14, 'triangle'], [880, 0.07, 0.12, 0.14, 'triangle']],
+  bank: [[784, 0, 0.1, 0.16, 'triangle'], [1047, 0.08, 0.1, 0.16, 'triangle'], [1319, 0.16, 0.2, 0.16, 'triangle']],
+  dash: [[220, 0, 0.14, 0.14, 'sine']],
+  penalty: [[180, 0, 0.25, 0.15, 'sawtooth']],
+  undo: [[520, 0, 0.08, 0.1, 'sine'], [390, 0.07, 0.1, 0.1, 'sine']],
+  turn: [[440, 0, 0.22, 0.1, 'sine'], [554, 0.12, 0.22, 0.1, 'sine']],
+  milestone: [[659, 0, 0.12, 0.12, 'triangle'], [988, 0.1, 0.25, 0.12, 'triangle']],
+  drama: [[196, 0, 0.4, 0.14, 'triangle'], [185, 0.35, 0.6, 0.14, 'triangle']],
+  funny: [[300, 0, 0.1, 0.12, 'square'], [450, 0.1, 0.14, 0.12, 'square']],
+  start: [[330, 0, 0.15, 0.08, 'square'], [392, 0.08, 0.15, 0.08, 'square'], [494, 0.16, 0.15, 0.08, 'square']],
+  win: [[523, 0, 0.35, 0.18, 'triangle'], [659, 0.14, 0.35, 0.18, 'triangle'], [784, 0.28, 0.35, 0.18, 'triangle'], [1047, 0.42, 0.35, 0.18, 'triangle']],
+  click: [[880, 0, 0.06, 0.12, 'sine']],
+};
+
+let ctx = null;
+let settings = DEFAULT_SOUND_SETTINGS;
+const buffers = {};
+const loading = {};
+
+function audio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+function load(name) {
+  loading[name] ??= (async () => {
+    try {
+      const res = await fetch(FILES[name]);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.arrayBuffer();
+      // Staršie WebView nepozná verziu s Promise, preto spätné volania.
+      buffers[name] = await new Promise((ok, fail) => { audio().decodeAudioData(data, ok, fail); });
+    } catch {
+      delete loading[name]; // nabudúce sa skúsi znova, dovtedy znie tón
+    }
+  })();
+  return loading[name];
+}
+
+function playTones(name, gain) {
+  const c = audio();
+  for (const [freq, at, dur, vol, type] of TONES[name] || []) {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+    o.connect(g); g.connect(c.destination);
+    o.frequency.value = freq; o.type = type;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * gain, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+}
+
+function playNow(name, gain) {
+  try {
+    if (settings.pack === 'real' && buffers[name]) {
+      const c = audio(), src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buffers[name]; g.gain.value = gain;
+      src.connect(g); g.connect(c.destination);
+      src.start();
+      return;
+    }
+    if (settings.pack === 'real') load(name);
+    playTones(name, gain);
+  } catch { /* zariadenie bez zvuku */ }
 }
 
 export const sounds = {
-  setEnabled(v) { _enabled = v; },
-  playClick() {
-    if (!_enabled) return;
-    try {
-      const c = ctx();
-      const o = c.createOscillator(), g = c.createGain();
-      o.connect(g); g.connect(c.destination);
-      o.frequency.value = 880; o.type = 'sine';
-      g.gain.setValueAtTime(0.12, c.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.06);
-      o.start(); o.stop(c.currentTime + 0.06);
-    } catch {}
+  configure(next) { settings = next; },
+  // Prehliadač povolí zvuk až po prvom ťuknutí; vtedy sa nahrávky aj načítajú.
+  unlock() {
+    if (!settings.enabled) return;
+    try { audio(); if (settings.pack === 'real') Object.keys(FILES).forEach(load); } catch { /* bez zvuku */ }
   },
-  playWin() {
-    if (!_enabled) return;
-    try {
-      const c = ctx();
-      [523, 659, 784, 1047].forEach((freq, i) => {
-        const o = c.createOscillator(), g = c.createGain();
-        o.connect(g); g.connect(c.destination);
-        o.frequency.value = freq; o.type = 'triangle';
-        const t = c.currentTime + i * 0.14;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.18, t + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-        o.start(t); o.stop(t + 0.35);
-      });
-    } catch {}
+  play(name) {
+    const gain = soundGain(settings, name);
+    if (gain > 0) playNow(name, gain);
   },
-  playStart() {
-    if (!_enabled) return;
-    try {
-      const c = ctx();
-      [330, 392, 494].forEach((freq, i) => {
-        const o = c.createOscillator(), g = c.createGain();
-        o.connect(g); g.connect(c.destination);
-        o.frequency.value = freq; o.type = 'square';
-        const t = c.currentTime + i * 0.08;
-        g.gain.setValueAtTime(0.08, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-        o.start(t); o.stop(t + 0.15);
-      });
-    } catch {}
-  },
-  playPenalty() {
-    if (!_enabled) return;
-    try {
-      const c = ctx();
-      const o = c.createOscillator(), g = c.createGain();
-      o.connect(g); g.connect(c.destination);
-      o.frequency.value = 180; o.type = 'sawtooth';
-      g.gain.setValueAtTime(0.15, c.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25);
-      o.start(); o.stop(c.currentTime + 0.25);
-    } catch {}
-  },
-  playTurn() {
-    if (!_enabled) return;
-    try {
-      const c = ctx();
-      [440, 554].forEach((freq, i) => {
-        const o = c.createOscillator(), g = c.createGain();
-        o.connect(g); g.connect(c.destination);
-        o.frequency.value = freq; o.type = 'sine';
-        const t = c.currentTime + i * 0.12;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.10, t + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        o.start(t); o.stop(t + 0.22);
-      });
-    } catch {}
+  // Ukážka v nastaveniach počká na nahrávku, aby nezaznel náhradný tón.
+  async preview(name) {
+    const gain = soundGain(settings, name);
+    if (gain <= 0) return;
+    if (settings.pack === 'real') await load(name);
+    playNow(name, gain);
   },
 };
