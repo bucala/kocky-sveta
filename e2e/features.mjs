@@ -59,7 +59,7 @@ async function scenario(name, seed, fn, { width = 400, height = 860, url = '' } 
     write: async (v) => { await api.click(v, true); await api.click('Zapísať'); },
   };
   try { await page.goto(base + url); await fn(api); console.log(`ok   ${name}`); }
-  catch (e) { errors.push(name); console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); if (SHOTS) await page.screenshot({ path: `${SHOTS}/FAIL.png` }).catch(() => {}); }
+  catch (e) { errors.push(name); console.log(`FAIL ${name}: ${e.message.split('\n')[0]}\n     na obrazovke: ${await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)).catch(() => '?')}`); if (SHOTS) await page.screenshot({ path: `${SHOTS}/FAIL.png` }).catch(() => {}); }
   await ctx.close();
 }
 
@@ -103,12 +103,16 @@ const queue = [
     await shot('textsize');
     eq(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'bez vodorovného posunu');
   }),
-  () => scenario('výhra, odveta a obrázok', { active: active({ rounds: [[9000, 2000], [500, null]], currentPlayer: 1 }), tournaments: [] , rules: [] }, async ({ page, click, write, see, eq, shot }) => {
-    await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('active')); a.rounds = [[2000, 9000], ['dash', null]]; localStorage.setItem('active', JSON.stringify(a)); });
-    await page.reload();
+  () => scenario('čiarka vyletí nad stolom ako slovo', { active: active(), tournamentViewMode: 'recorder', extensions: { gameEffects: true } }, async ({ page, click, shot }) => {
+    await click(/POKRAČOVAŤ/);
+    await click(/čiarka/i); await click('Zapísať');
+    await page.locator('.ks-burst-value', { hasText: 'Čiarka' }).waitFor({ timeout: 5000 });
+    await shot('burst-dash');
+  }),
+  () => scenario('výhra, odveta a obrázok', { active: active({ rounds: [[2000, 9000], ['dash', null]] }) }, async ({ page, click, write, see, eq, shot }) => {
     await click(/POKRAČOVAŤ/);
     await write('+1000');
-    await see('Odveta');
+    await page.getByRole('button', { name: 'Odveta', exact: true }).waitFor({ timeout: 15000 }); // až po oslave víťaza
     await shot('rematch');
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), click('Zdieľať výsledok ako obrázok')]);
     if (SHOTS) await dl.saveAs(`${SHOTS}/result.png`);

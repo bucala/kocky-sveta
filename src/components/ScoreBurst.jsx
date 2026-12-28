@@ -1,9 +1,10 @@
-// Efekt po zápise: pripísané body vyletia nad stolom vo farbe hráča.
+// Efekt po zápise: pripísané body vyletia nad stolom vo farbe hráča,
+// čiarka ako slovo.
 // Iba číta `rounds` a kreslí – funguje preto aj na zariadeniach, ktoré hru
-// len sledujú online (TV). Čiarka a vrátený zápis efekt nespustia.
+// len sledujú online (TV). Vrátený zápis efekt nespustí.
 import React, { useEffect, useRef, useState } from 'react';
 import { playerTextColor } from '../lib/extensions.js';
-import { numberLocale, useLang } from '../lib/i18n.js';
+import { numberLocale, useLang, useT } from '../lib/i18n.js';
 import { findNewScore } from '../lib/scoreBurst.js';
 import { Die } from './Dice.jsx';
 
@@ -11,6 +12,7 @@ const BIG_SCORE = 1000;
 
 export function ScoreBurst({ rounds, players, enabled }) {
   const lang = useLang();
+  const t = useT();
   const prevRef = useRef(rounds);
   const [burst, setBurst] = useState(null);
 
@@ -29,6 +31,7 @@ export function ScoreBurst({ rounds, players, enabled }) {
   }, [burst]);
 
   if (!burst) return null;
+  const dash = burst.value === 'dash';
   const negative = burst.value < 0;
   const big = burst.value >= BIG_SCORE;
   return (
@@ -40,7 +43,7 @@ export function ScoreBurst({ rounds, players, enabled }) {
       <div className="ks-burst-inner">
         <div className="ks-burst-name ks-display">{players[burst.player]}</div>
         <div className="ks-burst-value ks-display">
-          {negative ? '−' : '+'}{Math.abs(burst.value).toLocaleString(numberLocale(lang))}
+          {dash ? t('game.dash') : `${negative ? '−' : '+'}${Math.abs(burst.value).toLocaleString(numberLocale(lang))}`}
         </div>
         {big && [1, 5, 6, 3].map((v, i) => (
           <span key={i} className={`ks-burst-die ks-burst-die-${i}`}><Die value={v} size={34} /></span>

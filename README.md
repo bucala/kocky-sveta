@@ -6,7 +6,7 @@
 ![React](https://img.shields.io/badge/React-18.x-0f172a?style=for-the-badge&logo=react)
 ![Firebase](https://img.shields.io/badge/Firebase-12.x-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Capacitor](https://img.shields.io/badge/Capacitor-6.x-2563eb?style=for-the-badge&logo=capacitor&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-161%2F161%20✓-22c55e?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-162%2F162%20✓-22c55e?style=for-the-badge)
 ![Release](https://img.shields.io/badge/release-v1.9.0-d4b86a?style=for-the-badge)
 
 ## 📦 Status: STABILNÝ — v1.9.0

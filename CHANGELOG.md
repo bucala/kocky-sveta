@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Vzájomné zápasy, séria výhier a rekordy partie** v štatistikách.
 - **QR kód online miestnosti** s odkazom `/join?room=KÓD`. Kód sa len predvyplní, pripojenie treba potvrdiť. V Androide odkaz otvorí appku (`assetlinks.json`).
 - **Veľkosť textu**: Bežná, Väčšia, Najväčšia.
+- **Čiarka v efekte nad stolom**: pri zapnutých herných efektoch vyletí slovo „Čiarka“.
 - Test nových funkcií v prehliadači (`e2e/features.mjs`).
 
 ### Opravené (Fixed)
