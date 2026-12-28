@@ -122,7 +122,9 @@ export function SettingsMenu({ onBack, onOnline, onRulesEditor, onExport, onImpo
           <div className="flex-1">
             <div className="ks-display ks-cream text-xl font-semibold">{t('sound.title')}</div>
             <div className="ks-muted text-sm">
-              {soundSettings.enabled ? t('sound.summary.on', { n: soundSettings.volume }) : t('visual.sound.off')} · {t(`sound.voice.summary.${soundSettings.voice === 'off' ? 'off' : 'on'}`)}
+              {soundSettings.enabled
+                ? `${t('sound.summary.on', { n: soundSettings.volume })} · ${t(`sound.voice.summary.${soundSettings.voice !== 'off' || Object.values(soundSettings.comment).some(Boolean) ? 'on' : 'off'}`)}`
+                : t('visual.sound.off')}
             </div>
           </div>
           <ChevronRight className="ks-muted" size={20} />

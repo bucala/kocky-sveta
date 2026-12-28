@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Archive as ArchiveIcon, ScrollText, Settings, ChevronRight, Wifi, WifiOff, AlertCircle, BarChart2, FileSpreadsheet } from 'lucide-react';
+import { Play, Archive as ArchiveIcon, ScrollText, Settings, ChevronRight, Wifi, WifiOff, AlertCircle, BarChart2 } from 'lucide-react';
 import { Ornament } from '../components/ui.jsx';
 import { DiceHero } from '../components/Dice.jsx';
 import { useOnlineStore } from '../online/onlineStore.ts';
@@ -25,7 +25,7 @@ function OnlineStatusBadge({ onClick }) {
   );
 }
 
-export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onResume, onOnline, active, tournamentCount, diceAnimated = true, liteEffects = false, backupCount = 0, onBackup, onBackupLater }) {
+export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onResume, onOnline, active, tournamentCount, diceAnimated = true, liteEffects = false }) {
   const t = useT();
   const lang = useLang();
   const archiveCount = tournamentCount || 0;
@@ -54,21 +54,6 @@ export function MainMenu({ onNew, onArchive, onStats, onrules, onSettings, onRes
             </div>
             <ChevronRight className="ks-gold" size={20} />
           </button>
-        )}
-        {backupCount > 0 && (
-          <div className="ks-card rounded-sm p-3 border ks-border-accent" role="status">
-            <div className="flex items-start gap-3">
-              <FileSpreadsheet size={20} className="ks-gold shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <div className="ks-display ks-cream font-semibold">{t('backup.title')}</div>
-                <div className="ks-muted text-xs">{t('backup.sub', { n: backupCount })}</div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 mt-3">
-              <button onClick={onBackupLater} className="ks-press border ks-border-sub ks-cream py-2 rounded-sm ks-mono text-xs">{t('backup.later')}</button>
-              <button onClick={onBackup} className="ks-gold-bg ks-press py-2 rounded-sm ks-mono text-xs font-bold">{t('backup.now')}</button>
-            </div>
-          </div>
         )}
         <MenuButton icon={Play}        title={t('menu.new')}
           subtitle={active ? t('menu.new.disabled') : t('menu.new.sub')}

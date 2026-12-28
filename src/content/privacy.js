@@ -17,7 +17,7 @@ export const PRIVACY_SECTIONS = [
   },
   {
     title: 'Čítanie nahlas',
-    body: 'Ak zapneš hlas, mená hráčov a body prečíta hlas nainštalovaný v zariadení alebo prehliadači. Prednosť má hlas, ktorý pracuje priamo v zariadení; niektoré hlasy prehliadača alebo systému však text spracúvajú na serveri svojho výrobcu. Hlas je predvolene vypnutý.',
+    body: 'Komentátor používa nahrávky uložené v aplikácii, nič nikam neposiela a mená nečíta. Ak vyberieš hlas zariadenia, mená hráčov a body prečíta hlas nainštalovaný v zariadení alebo prehliadači. Prednosť má hlas, ktorý pracuje priamo v zariadení; niektoré hlasy prehliadača alebo systému však text spracúvajú na serveri svojho výrobcu.',
   },
   {
     title: 'Čo aplikácia nerobí',
@@ -48,7 +48,7 @@ export const PRIVACY_SECTIONS_EN = [
   },
   {
     title: 'Reading aloud',
-    body: 'If you turn the voice on, player names and points are read by the voice installed on the device or in the browser. A voice that works on the device is preferred, but some browser or system voices process the text on their maker\'s server. The voice is off by default.',
+    body: 'The commentator uses recordings stored in the app, sends nothing anywhere and does not read names. If you choose the device voice, player names and points are read by the voice installed on the device or in the browser. A voice that works on the device is preferred, but some browser or system voices process the text on their maker\'s server.',
   },
   {
     title: 'What the app does not do',

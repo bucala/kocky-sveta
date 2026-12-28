@@ -11,7 +11,7 @@
 
 ## 📦 Status: STABILNÝ — v1.9.0
 
-> **Verzia 1.9.0** — nové zvuky a ich nastavenie, čítanie nahlas, odveta, výsledok ako obrázok, rekordy, hľadanie v archíve, QR pripojenie, väčší text
+> **Verzia 1.9.0** — nové zvuky a ich nastavenie, dabovaný komentátor, odveta, výsledok ako obrázok, rekordy, hľadanie v archíve, QR pripojenie, väčší text
 
 ---
 
@@ -52,9 +52,9 @@
 ## 🆕 Changelog
 
 ### v1.9.0 — Zvuky, odveta a rekordy *(2026-12-28)*
-- Nové zvuky, obrazovka „Zvuky, hlas a vibrácie“, čítanie nahlas, funkčné vibrácie v Android appke
+- Nové zvuky, obrazovka „Zvuky, hlas a vibrácie“, komentátor s mužským a ženským dabingom, funkčné vibrácie v Android appke
 - Funny hlášky podľa režimu zobrazenia, veľkosť textu
-- Odveta, výsledok ako obrázok, pripomienka zálohy, hľadanie v archíve, vzájomné zápasy a rekordy
+- Odveta, výsledok ako obrázok, hľadanie v archíve, vzájomné zápasy a rekordy
 - Pripojenie do online miestnosti cez QR kód
 
 ### v1.8.1 — Ochrana dát *(2026-12-27)*
@@ -179,7 +179,7 @@ Detaily: [`release-notes.md`](./release-notes.md), [`CHANGELOG.md`](./CHANGELOG.
 
 #### 🔊 Zvuky & animácie
 
-- **Zvukový systém** — nahrávky s hlasitosťou po skupinách, náhradné tóny, čítanie nahlas
+- **Zvukový systém** — nahrávky s hlasitosťou po skupinách, náhradné tóny, dabovaný komentátor
 - **Animácie** — konfigurovateľné cez nastavenia
 - **Funny windows** — konfigurovateľný mód zobrazenia vtipných hlášok
 - **Caveat Brush** — nový ručne písaný font

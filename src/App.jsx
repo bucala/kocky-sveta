@@ -38,10 +38,10 @@ import { decideRemoteActive, withNextRev, decideUndo, findUnsyncedGames, mergeUn
 import { computeWinners, computePlayerTotals as computeTotals } from './lib/tournamentEngine.js';
 
 import { sounds } from './lib/sounds.js';
-import { speak, stopSpeaking } from './lib/speech.js';
+import { commentator } from './lib/commentator.js';
+import { funnyClips, numberClips, winClips } from './lib/dubbing.js';
 import { DEFAULT_SOUND_SETTINGS, loadSoundSettings } from './lib/soundSettings.js';
 import { DEFAULT_FUNNY_MODES, loadFunnyModes, loadTextScale, TEXT_SCALES } from './lib/displayPrefs.js';
-import { loadBackupState, gamesSinceBackup, newestGameTime, shouldRemind } from './lib/backupReminder.js';
 import { EMPTY_FILTER } from './lib/archiveFilter.js';
 import { parseRoomLink } from './lib/roomLink.js';
 import { useGameFeedback } from './hooks/useGameFeedback.js';
@@ -252,7 +252,6 @@ export default function App() {
   const [selectedFont, setSelectedFont] = useState('default');
   const [soundSettings, setSoundSettings] = useState(DEFAULT_SOUND_SETTINGS);
   const [textScale, setTextScale] = useState('normal');
-  const [backupState, setBackupState] = useState(() => loadBackupState());
   const [archiveFilter, setArchiveFilter] = useState(EMPTY_FILTER);
   const [roomInvite, setRoomInvite] = useState(null); // kód miestnosti z QR kódu
   const [hapticEnabled, setHapticEnabled] = useState(true);
@@ -477,7 +476,6 @@ export default function App() {
       } catch {}
       try { const fm = await window.storage.get('funnyModes'); if (fm?.value) setFunnyModes(loadFunnyModes(JSON.parse(fm.value))); } catch {}
       try { const ts = await window.storage.get('textScale'); if (ts?.value) setTextScale(loadTextScale(JSON.parse(ts.value))); } catch {}
-      try { const bs = await window.storage.get('backupState'); if (bs?.value) setBackupState(loadBackupState(JSON.parse(bs.value))); } catch {}
       try { const he = await window.storage.get('hapticEnabled'); if (he?.value) setHapticEnabled(JSON.parse(he.value)); } catch {}
       try { const ae = await window.storage.get('animationsEnabled'); if (ae?.value) setAnimationsEnabled(JSON.parse(ae.value)); } catch {}
       try { const qv = await window.storage.get('quickValues'); if (qv?.value) { const parsed = JSON.parse(qv.value); const clean = cleanQuickValues(parsed); if (clean.length > 0) setQuickValues(clean); } } catch {}
@@ -509,7 +507,6 @@ export default function App() {
   useEffect(() => { if (loaded) window.storage.set('soundSettings', JSON.stringify(soundSettings)).catch(() => {}); }, [soundSettings, loaded]);
   useEffect(() => { if (loaded) window.storage.set('funnyModes', JSON.stringify(funnyModes)).catch(() => {}); }, [funnyModes, loaded]);
   useEffect(() => { if (loaded) window.storage.set('textScale', JSON.stringify(textScale)).catch(() => {}); }, [textScale, loaded]);
-  useEffect(() => { if (loaded) window.storage.set('backupState', JSON.stringify(backupState)).catch(() => {}); }, [backupState, loaded]);
   useEffect(() => { if (loaded) window.storage.set('hapticEnabled', JSON.stringify(hapticEnabled)).catch(() => {}); }, [hapticEnabled, loaded]);
   useEffect(() => { if (loaded) window.storage.set('quickValues', JSON.stringify(quickValues)).catch(() => {}); }, [quickValues, loaded]);
   useEffect(() => { if (loaded) window.storage.set('knownPlayers', JSON.stringify(knownPlayers)).catch(() => {}); }, [knownPlayers, loaded]);
@@ -517,7 +514,7 @@ export default function App() {
   useEffect(() => { if (loaded) window.storage.set('lang', JSON.stringify(lang)).catch(() => {}); }, [lang, loaded]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { if (loaded) window.storage.set('animationsEnabled', JSON.stringify(animationsEnabled)).catch(() => {}); }, [animationsEnabled, loaded]);
-  useEffect(() => { sounds.configure(soundSettings); if (soundSettings.voice === 'off') stopSpeaking(); }, [soundSettings]);
+  useEffect(() => { sounds.configure(soundSettings); commentator.configure(soundSettings, lang); }, [soundSettings, lang]);
   // Veľkosť textu: všetky rozmery sú v rem, stačí zmeniť základ.
   useEffect(() => { document.documentElement.style.fontSize = textScale === 'normal' ? '' : `${TEXT_SCALES[textScale]}%`; }, [textScale]);
   useEffect(() => {
@@ -999,6 +996,7 @@ export default function App() {
 
 function startTournament(players, targetScore) {
     sounds.play('start');
+    if (soundSettings.comment.info) commentator.say([{ clips: ['start'], text: t('dub.start') }], { delay: 1.4 });
     setUndoStack([]);
     const newTournament = {
       id: Date.now(),
@@ -1089,17 +1087,10 @@ function startTournament(players, targetScore) {
     }
   }
 
-  // Úspešný export vynuluje pripomienku zálohy.
   async function exportToExcel() {
-    const at = Date.now();
-    if (await writeExcelBackup()) setBackupState({ lastAt: at, snoozedAt: 0 });
-  }
-
-  // Vráti true, keď je súbor uložený alebo zdieľaný; false po zrušení používateľom.
-  async function writeExcelBackup() {
     if (tournaments.length === 0) {
       showAlert(t('app.export.empty'));
-      return false;
+      return;
     }
     const XLSX = (await import('xlsx')).default || await import('xlsx');
 
@@ -1132,7 +1123,7 @@ function startTournament(players, targetScore) {
         } else {
           showAlert(t('app.export.saved', { file: fileName }));
         }
-        return true;
+        return;
       }
     } catch (e) {
       console.error('Native Android export failed:', e);
@@ -1153,7 +1144,7 @@ function startTournament(players, targetScore) {
           title: 'Export Kocky sveta',
           text: t('app.export.shareText'),
         });
-        return true;
+        return;
       }
     } catch (e) {
       if (e?.name === 'AbortError') return; // používateľ zrušil dialóg
@@ -1171,7 +1162,7 @@ function startTournament(players, targetScore) {
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        return true;
+        return;
       }
     } catch (e) {
       if (e?.name === 'AbortError') return; // používateľ zrušil dialóg
@@ -1191,7 +1182,6 @@ function startTournament(players, targetScore) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
-    return true;
   }
 
   async function importFromExcel(file) {
@@ -1220,8 +1210,6 @@ function startTournament(players, targetScore) {
       }
 
       setTournaments(prev => [...imported, ...prev]);
-      // Obnova do prázdneho archívu: tieto hry už v zálohe sú, netreba ich pripomínať.
-      if (current.length === 0) setBackupState(prev => ({ lastAt: Math.max(prev.lastAt, newestGameTime(imported)), snoozedAt: 0 }));
 
       let msg = t(imported.length === 1 ? 'app.import.ok.one' : (imported.length < 5 ? 'app.import.ok.few' : 'app.import.ok.many'), { n: imported.length });
       if (duplicates) msg += `\n\n${t('app.import.duplicates', { n: duplicates })}`;
@@ -1283,9 +1271,6 @@ function startTournament(players, targetScore) {
           onResume={active ? () => setView('tournament') : null}
           active={active}
           tournamentCount={tournaments.length}
-          backupCount={loaded && shouldRemind(tournaments, backupState) ? gamesSinceBackup(tournaments, backupState) : 0}
-          onBackup={exportToExcel}
-          onBackupLater={() => setBackupState(prev => ({ ...prev, snoozedAt: gamesSinceBackup(tournaments, prev) }))}
         />
       )}
       {view === 'settings' && (
@@ -1693,7 +1678,18 @@ function TournamentScreen({
   const pendingSum = pending.reduce((a, b) => a + (typeof b === 'number' ? b : b === 'six' ? Math.max(0, target - total) : 0), 0);
   const newTotal = total + pendingSum;
 
-  function showToast(msg, kind = 'info') {
+  // Informačná hláška komentátora; `clips` je dabing, `text` prečíta hlas zariadenia.
+  function comment(clips, text, opts) {
+    if (soundSettings.comment.info) commentator.say([{ clips, text }], opts);
+  }
+
+  // Komentár zápisu zaznie ako prvý, toto sa pripojí za neho.
+  function commentAfterEntry(clip, text) {
+    setTimeout(() => comment([clip], text, { append: true }), 150);
+  }
+
+  function showToast(msg, kind = 'info', clips = null) {
+    if (clips) comment(clips, msg, { delay: 0.1 });
     setToast({ msg, kind });
     setTimeout(() => setToast(null), 3500);
   }
@@ -1706,39 +1702,40 @@ function TournamentScreen({
           return lang === 'en' && m.msgEn ? { ...m, msg: m.msgEn } : m;
         })();
 
-    if (funnyWindowsDisplayMode === 'suppressed' && !opts.forceFullscreen) return;
+    if (funnyWindowsDisplayMode === 'suppressed' && !opts.forceFullscreen) return null;
     // Hlášky vypnuté pre tento režim: užitočná informácia (info) ostane ako malý popup.
-    if (!funnyEnabled && !opts.info) return;
+    if (!funnyEnabled && !opts.info) return null;
+    // Hlášky sú po slovensky, anglický hlas zariadenia by ich skomolil.
+    const spoken = { clips: funnyClips(data.msg), text: lang === 'sk' ? data.msg : '' };
     if (!opts.info) sounds.play('funny');
 
     if ((funnyWindowsDisplayMode === 'simplified' || !funnyEnabled) && !opts.forceFullscreen) {
       const dur = opts.duration ?? Math.max(POPUP_CONFIG.POPUP_DISPLAY_DURATION, 2600);
       setToast({ msg: data.msg, kind: 'info' });
       setTimeout(() => setToast(null), dur);
-      return;
+      return spoken;
     }
 
     funnyQueue.enqueue({ ...data, duration: opts.duration ?? 3500 });
+    return spoken;
   }
 
   // Zvuky, hlas a hlášky po každom zápise – aj na zariadení, ktoré hru len sleduje.
   useGameFeedback({
-    rounds, players, totals, target, currentPlayer, lang, t,
+    rounds, players, totals, target, currentPlayer, t, soundSettings,
     hasWinner: tournament.winner !== null && tournament.winner !== undefined,
     deciding: showDecisionPopup,
-    voice: soundSettings.voice,
-    voiceVolume: soundSettings.volume / 100,
     onFunny: (player) => {
-      if ((funnyCountRef.current[player] || 0) >= 3 || Math.random() >= 0.55) return;
+      if ((funnyCountRef.current[player] || 0) >= 3 || Math.random() >= 0.55) return null;
       funnyCountRef.current[player] = (funnyCountRef.current[player] || 0) + 1;
-      showFunny();
+      return showFunny();
     },
   });
 
   function addPoints(v) {
     if (!Number.isFinite(v) || v === 0) return;
     if (isConfirmationTurn) {
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
     if (pending.some(p => p === 'dash' || p === 'six' || p === penaltyValue)) {
@@ -1755,7 +1752,7 @@ function TournamentScreen({
 
   function addPenalty() {
     if (isConfirmationTurn) {
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
     if (pending.length === 1 && pending[0] === penaltyValue) return; 
@@ -1783,7 +1780,7 @@ function TournamentScreen({
       setShowTemporaryKingPopup(false);
       setTemporaryKingToken(null);
       setDeferTemporaryKingUntilWinPopupCloses(false);
-      showToast(t('toast.undone'), 'info');
+      showToast(t('toast.undone'), 'info', ['undone']);
     } else if (res && res.reason === 'changed') {
       showToast(t('toast.undoConflict'), 'warn');
     }
@@ -1832,7 +1829,7 @@ function TournamentScreen({
 
   function sixOfKindWin() {
     if (isConfirmationTurn) {
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
     if (!sixArmed) { setSixArmed(true); return; }
@@ -1905,7 +1902,7 @@ function TournamentScreen({
 
     if (isConfirmationTurn) {
       // V confirmation kole smie hráč len čiarkovať (ničnehodenie)
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
 
@@ -1923,6 +1920,7 @@ function TournamentScreen({
         if (strictMode) {
         if (!isLastPlayerInRound) {
           showToast(t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }), 'info');
+          commentAfterEntry('reached', t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }));
         }
           advance(pendingSum, {
             addCandidate: currentPlayer,
@@ -1955,27 +1953,29 @@ function TournamentScreen({
         return;
       }
       if (overshootRejects && pendingSum > exactNeeded) {
-        showToast(t('toast.exactRethrow', { n: exactNeeded }), 'overshoot');
+        showToast(t('toast.exactRethrow', { n: exactNeeded }), 'overshoot', ['again']);
         setPending([]);
         return;
       }
       showToast(t('toast.exactDash', { n: exactNeeded }), 'overshoot');
+      commentAfterEntry('autodash', t('toast.exactDash', { n: exactNeeded }));
       advance('dash');
       return;
     }
 
     if (pendingSum > 0 && pendingSum < minWO) {
-      showToast(t('toast.minEntry', { min: minWO }), 'warn');
+      showToast(t('toast.minEntry', { min: minWO }), 'warn', ['small']);
       return;
     }
 
     if (newTotal > target) {
       if (overshootRejects) {
-        showToast(t('toast.overRethrow', { target: fmtNum(target) }), 'overshoot');
+        showToast(t('toast.overRethrow', { target: fmtNum(target) }), 'overshoot', ['again']);
         setPending([]);
         return;
       }
       showToast(t('toast.overDash', { target: fmtNum(target) }), 'overshoot');
+      commentAfterEntry('autodash', t('toast.overDash', { target: fmtNum(target) }));
       advance('dash');
       return;
     }
@@ -1984,6 +1984,7 @@ function TournamentScreen({
       if (strictMode) {
         if (!isLastPlayerInRound) {
           showToast(t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }), 'info');
+          commentAfterEntry('reached', t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }));
         }
         advance(pendingSum, {
           addCandidate: currentPlayer,
@@ -2199,8 +2200,9 @@ function TournamentScreen({
       celebratedRef.current = winnerArr.join();
       if (firstTime) sounds.play('win');
       if (firstTime && hapticEnabled) hapticFeedback(HAPTICS.win);
-      if (firstTime && soundSettings.voice !== 'off') {
-        speak(t(winnerArr.length > 1 ? 'speech.draw' : 'speech.win', { name: winnerArr.map(i => players[i]).join(', ') }), lang, soundSettings.volume / 100);
+      if (firstTime && soundSettings.comment.result) {
+        const isDraw = winnerArr.length > 1;
+        commentator.say([{ clips: winClips(isDraw), text: t(isDraw ? 'speech.draw' : 'speech.win', { name: winnerArr.map(i => players[i]).join(', ') }) }], { delay: 1.2 });
       }
       const id = setTimeout(() => {
         setWinnerCelebration(null);
@@ -2225,6 +2227,9 @@ function TournamentScreen({
         emoji: '🤙',
         variant: 'fight',
       }, { duration: 4500, info: true });
+      // Pri čítaní po zápise už zaznelo, koľko chýba.
+      const n = numberClips(exactNeeded);
+      if (soundSettings.voice === 'off' && n) comment(['exactly', ...n], t('dub.exact', { n: exactNeeded }), { append: true });
     }, 400);
     return () => clearTimeout(timer);
   }, [currentPlayer, currentRound, isEndgame, isConfirmationTurn, exactNeeded]);
@@ -2259,6 +2264,9 @@ const isCombinedMode = tournamentViewMode === 'combined';
 // obsah musí presne zaplniť výšku obrazovky (dôležité najmä na Android TV).
 const isViewerMode = isObserverMode || isObserverSimplified;
 const blockFollowupPopups = showTemporaryKingPopup && temporaryKingToken !== null;
+useEffect(() => {
+  if (blockFollowupPopups) comment(['king'], t('king.funny'), { append: true });
+}, [blockFollowupPopups]);
 // Dočasný kráľ je dôležitá informácia: bez hlášok sa ukáže ako malý popup.
 const kingStyle = funnyEnabled || funnyWindowsDisplayMode !== 'standard' ? funnyWindowsDisplayMode : 'simplified';
 const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];

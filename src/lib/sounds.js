@@ -44,14 +44,20 @@ function audio() {
   return ctx;
 }
 
+export const audioContext = audio;
+
+export async function decodeFile(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.arrayBuffer();
+  // Staršie WebView nepozná verziu s Promise, preto spätné volania.
+  return new Promise((ok, fail) => { audio().decodeAudioData(data, ok, fail); });
+}
+
 function load(name) {
   loading[name] ??= (async () => {
     try {
-      const res = await fetch(FILES[name]);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.arrayBuffer();
-      // Staršie WebView nepozná verziu s Promise, preto spätné volania.
-      buffers[name] = await new Promise((ok, fail) => { audio().decodeAudioData(data, ok, fail); });
+      buffers[name] = await decodeFile(FILES[name]);
     } catch {
       delete loading[name]; // nabudúce sa skúsi znova, dovtedy znie tón
     }

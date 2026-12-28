@@ -82,12 +82,13 @@ public class SpeechPlugin extends Plugin {
         String text = call.getString("text", "");
         Locale locale = Locale.forLanguageTag(call.getString("lang", "sk-SK"));
         float volume = Math.max(0f, Math.min(1f, call.getFloat("volume", 1f)));
+        int queue = Boolean.TRUE.equals(call.getBoolean("append", false)) ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
         whenReady(() -> {
             if (supports(locale) && !text.isEmpty()) {
                 Bundle params = new Bundle();
                 params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
                 tts.setLanguage(locale);
-                tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "ks");
+                tts.speak(text, queue, params, "ks");
             }
             call.resolve();
         });

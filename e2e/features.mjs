@@ -1,5 +1,5 @@
 // Funkcie verzie 1.9.0 v prehliadači: zvuky, hlas, hlášky podľa režimu, odveta,
-// obrázok výsledku, hľadanie, rekordy, záloha, QR odkaz a veľkosť textu.
+// obrázok výsledku, hľadanie, rekordy, QR odkaz a veľkosť textu.
 // Spustenie: npm run build && node e2e/features.mjs  (E2E_SHOTS=priečinok uloží snímky)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -37,6 +37,9 @@ async function scenario(name, seed, fn, { width = 400, height = 860, url = '' } 
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   await page.addInitScript((data) => {
+    window.__clips = [];
+    const realFetch = window.fetch;
+    window.fetch = (u, ...a) => { const m = /assets\/([a-z]+\d*)-[\w-]+\.mp3/.exec(String(u)); if (m) window.__clips.push(m[1]); return realFetch(u, ...a); };
     window.__played = []; window.__said = []; window.__buzz = [];
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__played.push(Number(this.buffer.duration.toFixed(2))); return start.apply(this, a); };
@@ -63,7 +66,7 @@ async function scenario(name, seed, fn, { width = 400, height = 860, url = '' } 
   await ctx.close();
 }
 
-const VOICE = { enabled: true, volume: 80, voice: 'full' };
+const VOICE = { enabled: true, volume: 80, voice: 'full', speaker: 'device' };
 
 const queue = [
   () => scenario('zvuky, hlas a vibrácie pri zápise', { active: active(), soundSettings: VOICE, tournamentViewMode: 'basic' }, async ({ page, click, write, eq, ok, see, shot }) => {
@@ -73,8 +76,22 @@ const queue = [
     await see('DOTAZ Z PUBLIKA');
     await shot('funny-basic');
     eq((await page.evaluate(() => window.__played)).length >= 2, true, 'zápis a hláška majú zvuk');
-    eq(await page.evaluate(() => window.__said), ['Boris, 300 bodov. Na ťahu Anna, do cieľa chýba 6500.'], 'hlas');
+    eq(await page.evaluate(() => window.__said), ['Boris, 300 bodov. Čo ti to rieši?! Na ťahu Anna, do cieľa chýba 6500.'], 'hlas');
     ok((await page.evaluate(() => window.__buzz)).length === 1, 'vibrácia');
+  }),
+  () => scenario('dabing po zápise: body, hláška, koľko chýba', { active: active(), soundSettings: { ...VOICE, speaker: 'female' }, tournamentViewMode: 'basic' }, async ({ page, click, write, ok, eq }) => {
+    await click(/POKRAČOVAŤ/);
+    await write('+300');
+    await page.waitForFunction(() => window.__clips.includes('k6'), null, { timeout: 5000 });
+    const seq = (await page.evaluate(() => window.__clips)).filter((c) => /^(n\d+|k\d+|f\d|next|left)$/.test(c));
+    eq(seq, ['n300', 'f0', 'next', 'left', 'k6', 'n500'], 'poradie nahrávok');
+    eq(await page.evaluate(() => window.__said), [], 'hlas zariadenia mlčí');
+    await page.waitForFunction(() => window.__played.length >= 8, null, { timeout: 5000 });
+    ok(true, '');
+  }),
+  () => scenario('vypnutý komentátor mlčí', { active: active(), soundSettings: { enabled: true, voice: 'off', comment: { funny: false, info: false, result: false } }, tournamentViewMode: 'basic' }, async ({ page, click, write, eq, see }) => {
+    await click(/POKRAČOVAŤ/); await write('+300'); await see('DOTAZ Z PUBLIKA'); await page.waitForTimeout(800);
+    eq((await page.evaluate(() => window.__clips)).filter((c) => /^(n\d+|k\d+|f\d|next|left)$/.test(c)), [], 'nahrávky');
   }),
   () => scenario('zapisovateľ nemá hlášky, zapnúť sa dajú', { active: active(), tournamentViewMode: 'recorder' }, async ({ page, click, write, eq, see, shot }) => {
     await click(/POKRAČOVAŤ/);
@@ -96,6 +113,10 @@ const queue = [
     await page.getByRole('group', { name: 'Penalizácia' }).getByRole('button', { name: 'Vyp.' }).click();
     await click('Kto je na ťahu', true);
     await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('soundSettings')); return s.volume === 70 && s.levels.penalty === 0 && s.voice === 'turn'; });
+    await page.getByRole('group', { name: 'Hlas', exact: true }).getByRole('button', { name: 'Žena' }).click();
+    await page.getByRole('switch', { name: /Číta funny/ }).click();
+    await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('soundSettings')); return s.speaker === 'female' && s.comment.funny === false && s.comment.info === true; });
+    await page.waitForFunction(() => window.__clips.includes('start'));
     await shot('sounds-voice');
     await click('Späť'); await click(/Vizuál a skiny/);
     await click('Najväčšia'); await see('VEĽKOSŤ TEXTU');
@@ -117,21 +138,12 @@ const queue = [
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), click('Zdieľať výsledok ako obrázok')]);
     if (SHOTS) await dl.saveAs(`${SHOTS}/result.png`);
     await click('OK');
+    if (!(await page.evaluate(() => window.__clips)).some((c) => /^win\d$/.test(c))) throw new Error('víťaz nebol oznámený');
     await click('Odveta, začína Boris');
     await page.waitForFunction(() => { const a = JSON.parse(localStorage.getItem('active') || 'null'); return a?.rounds.length === 0 && a.players[0] === 'Boris' && a.players[1] === 'Anna'; });
     eq(await page.evaluate(() => JSON.parse(localStorage.getItem('tournaments')).length), 1, 'archív');
   }),
-  () => scenario('pripomienka zálohy', { tournaments: games }, async ({ page, click, see, eq, shot }) => {
-    await see('Čas na zálohu archívu'); await shot('backup');
-    await click('NESKÔR');
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('backupState')).snoozedAt === 12);
-    eq(await page.getByText('Čas na zálohu archívu').count(), 0, 'karta po odložení');
-    await page.evaluate(() => localStorage.setItem('backupState', '{}')); await page.reload();
-    await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.evaluate(() => { window.showSaveFilePicker = undefined; }).then(() => click('ZÁLOHOVAŤ'))]);
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('backupState')).lastAt > 0);
-    eq(await page.getByText('Čas na zálohu archívu').count(), 0, 'karta po zálohe');
-  }),
-  () => scenario('hľadanie v archíve prežije detail', { tournaments: games, backupState: { lastAt: 4e12 } }, async ({ page, click, see, shot }) => {
+  () => scenario('hľadanie v archíve prežije detail', { tournaments: games }, async ({ page, click, see, shot }) => {
     await click(/Archív turnajov/);
     await page.getByLabel('Hľadať hráča').fill('tomas');
     await page.getByLabel('Výsledok').selectOption('won');
@@ -139,7 +151,7 @@ const queue = [
     await page.getByText('Víťaz:').first().click(); await see('Detail turnaja'); await click('Späť');
     await see(/Nájdené: 4 z 12/);
   }),
-  () => scenario('vzájomné zápasy a rekordy', { tournaments: games, backupState: { lastAt: 4e12 } }, async ({ page, click, see, shot }) => {
+  () => scenario('vzájomné zápasy a rekordy', { tournaments: games }, async ({ page, click, see, shot }) => {
     await click(/Štatistiky/); await see(/VZÁJOMNÉ ZÁPASY/); await see('Najrýchlejšia hra do 10 000');
     await page.getByText(/VZÁJOMNÉ ZÁPASY/).scrollIntoViewIfNeeded(); await shot('duels');
   }),

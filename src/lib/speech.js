@@ -29,13 +29,14 @@ export async function speechAvailable(lang) {
   } catch { return false; }
 }
 
-export async function speak(text, lang, volume = 1) {
+// `append` počká na dohovorenie predošlej vety, inak ju nahradí.
+export async function speak(text, lang, volume = 1, append = false) {
   try {
-    if (native) { await native.speak({ text, lang: TAG[lang], volume }); return; }
+    if (native) { await native.speak({ text, lang: TAG[lang], volume, append }); return; }
     const synth = window.speechSynthesis;
     const voice = webVoice(lang);
     if (!synth || !voice) return;
-    synth.cancel(); // nová veta nahradí starú, aby hlas nezaostával za hrou
+    if (!append) synth.cancel(); // nová veta nahradí starú, aby hlas nezaostával za hrou
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice; u.lang = voice.lang; u.volume = volume;
     synth.speak(u);

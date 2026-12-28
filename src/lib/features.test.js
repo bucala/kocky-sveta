@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { loadSoundSettings, soundGain, DEFAULT_SOUND_SETTINGS } from './soundSettings.js';
 import { deservesFunny, findNewEntry, soundForEntry } from './gameEvents.js';
 import { DEFAULT_FUNNY_MODES, loadFunnyModes, loadTextScale } from './displayPrefs.js';
-import { gamesSinceBackup, loadBackupState, newestGameTime, shouldRemind } from './backupReminder.js';
+import { entryParts, funnyClips, numberClips, winClips } from './dubbing.js';
+import { FUNNY_MESSAGES } from '../constants/game.js';
 import { archiveYears, filterArchive } from './archiveFilter.js';
 import { groupRecords, headToHead, winStreak } from './records.js';
 import { parseRoomLink, roomLink } from './roomLink.js';
@@ -23,7 +24,7 @@ describe('nastavenie zvukov', () => {
     expect(loadSoundSettings(null, false).enabled).toBe(false);
     expect(loadSoundSettings(null, undefined).enabled).toBe(true);
     const s = loadSoundSettings({ enabled: true, volume: 900, pack: 'x', levels: { score: 9, dash: 'a' }, voice: 'zle' }, false);
-    expect(s).toMatchObject({ enabled: true, volume: 100, pack: 'real', voice: 'off' });
+    expect(s).toMatchObject({ enabled: true, volume: 100, pack: 'real', voice: 'off', speaker: 'male', comment: { funny: true, info: true, result: true } });
     expect(s.levels).toMatchObject({ score: 3, dash: DEFAULT_SOUND_SETTINGS.levels.dash });
   });
   it('hlasitosť násobí skupinu a celok; vypnuté je ticho', () => {
@@ -67,16 +68,28 @@ describe('zobrazenie', () => {
   });
 });
 
-describe('pripomienka zálohy', () => {
-  const many = (n) => Array.from({ length: n }, (_, i) => ({ date: 1000 + i }));
-  it('ozve sa po 10 hrách a po odložení až po ďalších 10', () => {
-    expect(shouldRemind(many(9), loadBackupState())).toBe(false);
-    expect(shouldRemind(many(10), loadBackupState())).toBe(true);
-    expect(shouldRemind(many(19), { lastAt: 0, snoozedAt: 10 })).toBe(false);
-    expect(shouldRemind(many(20), { lastAt: 0, snoozedAt: 10 })).toBe(true);
+describe('dabing', () => {
+  const has = (c) => ['male', 'female'].every((v) => fs.existsSync(`src/assets/voice/${v}/${c}.mp3`));
+  it('čísla sa skladajú z existujúcich nahrávok', () => {
+    expect(numberClips(350)).toEqual(['n350']);
+    expect(numberClips(2350)).toEqual(['k2', 'n350']);
+    expect(numberClips(10000)).toEqual(['n10000']);
+    for (const bad of [0, -50, 75, 11000, NaN, '50']) expect(numberClips(bad)).toBeNull();
+    for (let n = 50; n <= 10950; n += 50) expect(numberClips(n).every(has)).toBe(true);
   });
-  it('zálohované hry nepočíta', () => {
-    expect(gamesSinceBackup(many(10), { lastAt: newestGameTime(many(8)), snoozedAt: 0 })).toBe(2);
+  it('každá funny hláška a oznámenie má nahrávku v oboch hlasoch', () => {
+    for (const m of FUNNY_MESSAGES) { expect(funnyClips(m.msg), m.msg).toHaveLength(1); expect(has(funnyClips(m.msg)[0])).toBe(true); }
+    const used = ['next', 'left', 'exactly', 'minus', 'penalty', 'dash', 'dash2', 'leader', 'great', 'king', 'confirm', 'reached',
+      'again', 'autodash', 'small', 'needdash', 'undone', 'start', 'win1', 'win2', 'win3', ...winClips(true)];
+    expect(used.filter((c) => !has(c))).toEqual([]);
+  });
+  it('po zápise povie body, hlášku a koľko chýba', () => {
+    const base = { sound: 'score', info: true, funny: { clips: ['f0'] }, players: ['A', 'B'], missing: 1200, nextPlayer: 1, deciding: false, t: (k) => k };
+    const clips = (o) => entryParts({ ...base, ...o }).flatMap((p) => p.clips);
+    expect(clips({ entry: { player: 0, value: 300 }, mode: 'full' })).toEqual(['n300', 'f0', 'next', 'left', 'k1', 'n200']);
+    expect(clips({ entry: { player: 0, value: 300 }, mode: 'off', funny: null })).toEqual([]);
+    expect(clips({ entry: { player: 0, value: -1000 }, mode: 'full', funny: null, deciding: true })).toEqual(['minus', 'n1000']);
+    expect(clips({ entry: { player: 0, value: 300 }, mode: 'off', funny: null, sound: 'milestone' })).toEqual(['leader']);
   });
 });
 

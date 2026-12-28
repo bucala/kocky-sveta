@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, Minus, Plus, Play, Smartphone, Megaphone, AlertCircle } from 'lucide-react';
+import { Volume2, Minus, Plus, Play, Smartphone, Megaphone, AlertCircle, Mic, Laugh, Info, Trophy } from 'lucide-react';
 import { Header } from '../components/ui.jsx';
 import { ToggleRow } from '../atoms/ToggleRow.jsx';
 import { sounds } from '../lib/sounds.js';
-import { SOUND_GROUPS, LEVELS, VOICE_MODES } from '../lib/soundSettings.js';
-import { speak, speechAvailable } from '../lib/speech.js';
+import { SOUND_GROUPS, LEVELS, VOICE_MODES, SPEAKERS } from '../lib/soundSettings.js';
+import { commentator } from '../lib/commentator.js';
+import { speechAvailable } from '../lib/speech.js';
 import { hapticFeedback, HAPTICS } from '../lib/extensions.js';
 import { useT, useLang } from '../lib/i18n.js';
 
@@ -38,9 +39,22 @@ export function SoundSettingsScreen({ onBack, settings, onChange, hapticEnabled,
     if (preview) { sounds.configure(next); sounds.preview(preview); }
   };
   const setVolume = (v) => change({ volume: Math.min(100, Math.max(0, v)) }, 'score');
-  const sample = (mode) => speak(
-    (mode === 'full' ? `${t('speech.points', { name: t('sound.voice.sampleA'), n: 350 })} ` : '')
-      + t('speech.turn', { name: t('sound.voice.sampleB'), n: 1200 }), lang, settings.volume / 100);
+  // Zmena hlasu alebo komentára sa hneď ozve ukážkou.
+  const changeVoice = (patch, parts) => {
+    const next = { ...settings, ...patch };
+    onChange(next);
+    commentator.configure(next, lang);
+    if (parts) commentator.say(parts, { delay: 0 }); else commentator.stop();
+  };
+  const entrySample = (mode) => [
+    mode === 'full' && { clips: ['n350'], text: t('speech.points', { name: t('sound.voice.sampleA'), n: 350 }) },
+    { clips: ['next', 'left', 'k1', 'n200'], text: t('speech.turn', { name: t('sound.voice.sampleB'), n: 1200 }) },
+  ];
+  const COMMENT_ROWS = [
+    ['funny', Laugh, { clips: ['f5'], text: lang === 'sk' ? 'Hej majster… si si istý?' : '' }],
+    ['info', Info, { clips: ['leader'], text: t('dub.leader') }],
+    ['result', Trophy, { clips: ['win1'], text: t('speech.win', { name: t('sound.voice.sampleA') }) }],
+  ];
 
   return (
     <div className="min-h-screen ks-fade pb-8">
@@ -89,27 +103,46 @@ export function SoundSettingsScreen({ onBack, settings, onChange, hapticEnabled,
                   onChange={(level) => change({ levels: { ...settings.levels, [group]: level } }, first)} />
               </div>
             ))}
+
+            <div className="ks-mono ks-gold text-xs px-1 pt-3">{t('sound.voice.section')}</div>
+            <div className="ks-card p-3 rounded-sm space-y-2">
+              <div className="flex items-center gap-3">
+                <Mic size={20} className="ks-gold shrink-0" />
+                <div className="flex-1">
+                  <div className="ks-display ks-cream font-semibold">{t('sound.speaker')}</div>
+                  <div className="ks-muted text-xs">{t(settings.speaker === 'device' ? 'sound.speaker.sub.device' : 'sound.speaker.sub.dub')}</div>
+                </div>
+              </div>
+              <Choice cols="grid-cols-3" label={t('sound.speaker')} value={settings.speaker}
+                options={SPEAKERS.map((s) => [s, t(`sound.speaker.${s}`)])}
+                onChange={(speaker) => changeVoice({ speaker }, [{ clips: ['start'], text: t('dub.start') }])} />
+              {settings.speaker === 'device' && hasVoice === false && (
+                <div className="flex items-start gap-2 text-xs ks-text-accent" role="status">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" /> {t('sound.voice.missing')}
+                </div>
+              )}
+            </div>
+
+            <div className="ks-card p-3 rounded-sm space-y-2">
+              <div className="flex items-center gap-3">
+                <Megaphone size={20} className="ks-gold shrink-0" />
+                <div className="flex-1">
+                  <div className="ks-display ks-cream font-semibold">{t('sound.voice')}</div>
+                  <div className="ks-muted text-xs">{t('sound.voice.sub')}</div>
+                </div>
+              </div>
+              <Choice cols="grid-cols-3" label={t('sound.voice')} value={settings.voice}
+                options={VOICE_MODES.map((m) => [m, t(`sound.voice.${m}`)])}
+                onChange={(voice) => changeVoice({ voice }, voice === 'off' ? null : entrySample(voice))} />
+            </div>
+
+            {COMMENT_ROWS.map(([id, icon, part]) => (
+              <ToggleRow key={id} icon={icon} title={t(`sound.comment.${id}`)} subtitle={t(`sound.comment.${id}.sub`)}
+                enabled={settings.comment[id]}
+                onToggle={() => changeVoice({ comment: { ...settings.comment, [id]: !settings.comment[id] } }, settings.comment[id] ? null : [part])} />
+            ))}
           </>
         )}
-
-        <div className="ks-mono ks-gold text-xs px-1 pt-3">{t('sound.voice.section')}</div>
-        <div className="ks-card p-3 rounded-sm space-y-2">
-          <div className="flex items-center gap-3">
-            <Megaphone size={20} className="ks-gold shrink-0" />
-            <div className="flex-1">
-              <div className="ks-display ks-cream font-semibold">{t('sound.voice')}</div>
-              <div className="ks-muted text-xs">{t('sound.voice.sub')}</div>
-            </div>
-          </div>
-          <Choice cols="grid-cols-3" label={t('sound.voice')} value={settings.voice}
-            options={VOICE_MODES.map((m) => [m, t(`sound.voice.${m}`)])}
-            onChange={(voice) => { change({ voice }); if (voice !== 'off') sample(voice); }} />
-          {hasVoice === false && (
-            <div className="flex items-start gap-2 text-xs ks-text-accent" role="status">
-              <AlertCircle size={14} className="shrink-0 mt-0.5" /> {t('sound.voice.missing')}
-            </div>
-          )}
-        </div>
 
         <div className="ks-mono ks-gold text-xs px-1 pt-3">{t('sound.haptic.section')}</div>
         <ToggleRow icon={Smartphone} title={t('visual.haptic.title')} subtitle={t(hapticEnabled ? 'visual.haptic.on' : 'visual.haptic.off')}

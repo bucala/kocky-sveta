@@ -1,14 +1,13 @@
 ## Čo je nové v 1.9.0
 
 - 🔊 Nové zvuky a vlastná obrazovka nastavenia: hlasitosť každej skupiny, ukážky, dve zvukové sady.
-- 🗣️ Čítanie nahlas: kto je na ťahu a koľko mu chýba. Zapneš v Nastavenia, Zvuky, hlas a vibrácie.
+- 🎙️ Komentátor hry s mužským alebo ženským hlasom: číta zápisy, funny hlášky, dôležité oznámenia aj víťaza. Každú časť zapneš zvlášť v Nastavenia, Zvuky, hlas a vibrácie.
 - 😜 Funny hlášky si zapneš zvlášť pre každý režim. Zapisovateľ ich má vypnuté.
 - 🔁 Odveta jedným ťuknutím, aj s iným začínajúcim hráčom.
 - 🖼️ Výsledok hry pošleš ako obrázok.
 - 🏆 Vzájomné zápasy, série výhier a rekordy partie.
 - 🔎 Hľadanie v archíve podľa hráča, roka a výsledku.
 - 📷 Do online miestnosti sa pripojíš cez QR kód.
-- 💾 Pripomienka zálohy po 10 hrách.
 - 🔠 Väčší text a funkčné vibrácie v Android appke.
 
 ---
