@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppPlugin.class);
         registerPlugin(FilesystemPlugin.class);
         registerPlugin(SharePlugin.class);
+        registerPlugin(SpeechPlugin.class);
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());

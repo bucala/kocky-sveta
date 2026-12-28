@@ -1,3 +1,17 @@
+## Čo je nové v 1.9.0
+
+- 🔊 Nové zvuky a vlastná obrazovka nastavenia: hlasitosť každej skupiny, ukážky, dve zvukové sady. Ťukni na kocky v menu a zahrkocú.
+- 🎙️ Komentátor hry s mužským alebo ženským hlasom: číta zápisy, funny hlášky, dôležité oznámenia aj víťaza. Každú časť zapneš zvlášť v Nastavenia, Zvuky, hlas a vibrácie.
+- 😜 Funny hlášky si zapneš zvlášť pre každý režim. Zapisovateľ ich má vypnuté.
+- 🔁 Odveta jedným ťuknutím, aj s iným začínajúcim hráčom.
+- 🖼️ Výsledok hry pošleš ako obrázok.
+- 🏆 Vzájomné zápasy, série výhier a rekordy partie.
+- 🔎 Hľadanie v archíve podľa hráča, roka a výsledku.
+- 📷 Do online miestnosti sa pripojíš cez QR kód.
+- 🔠 Väčší text a funkčné vibrácie v Android appke.
+
+---
+
 ## Čo je nové v 1.8.1
 
 - 📱 Opravené APK: súbor vo verzii 1.8.0 neobsahoval hru. Novú verziu nainštaluj cez pôvodnú, neodinštaluj ju, prišiel by si o archív.

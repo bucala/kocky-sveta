@@ -66,7 +66,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
         <div className={`ks-observer-toolbar flex items-center justify-between border-b border-amber-900/30 bg-stone-950/60 ${compactObserver ? 'px-3 py-1' : 'px-3 py-1.5'}`}>
           <div className={`ks-display ks-gold text-center flex-1 ${compactObserver ? 'text-xs' : 'text-sm'}`}>{t('game.observer')}</div>
           {!hideModeToggle && (
-            <button onClick={onToggleMode} className={`ks-press ks-mono ks-gold flex items-center gap-1 rounded-sm hover:bg-amber-900/20 ${compactObserver ? 'text-[10px] px-2 py-0.5' : 'text-[10px] px-2 py-0.5'}`}>
+            <button onClick={onToggleMode} className={`ks-press ks-mono ks-gold flex items-center gap-1 rounded-sm hover:bg-amber-900/20 ${compactObserver ? 'text-[0.625rem] px-2 py-0.5' : 'text-[0.625rem] px-2 py-0.5'}`}>
               <RotateCcw size={10} />
               {displayMode === 'delta' ? 'Σ' : 'Δ'}
             </button>
@@ -99,7 +99,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
                   {extensions.coloredAvatars ? (
                     <div className="flex flex-col items-center gap-1">
                       <div
-                        className="rounded-full flex items-center justify-center text-[10px] font-bold relative"
+                        className="rounded-full flex items-center justify-center text-[0.625rem] font-bold relative"
                         style={{
                           width: 26, height: 26,
                           background: playerColor,
@@ -109,7 +109,7 @@ function ScoreTable({ tournament, totals, highlightPlayer, highlightVariant = 't
                         {getInitials(p)}
                         {showCrown && <Crown size={12} className="ks-gold absolute -top-2.5 left-1/2 -translate-x-1/2" fill="currentColor" />}
                       </div>
-                      <span className="text-[11px] leading-none truncate max-w-[60px] block">{p}</span>
+                      <span className="text-[0.6875rem] leading-none truncate max-w-[60px] block">{p}</span>
                       {isCurrent && <CurrentPlayerBadge />}
                     </div>
                   ) : (

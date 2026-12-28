@@ -21,7 +21,7 @@ function serviceWorkerVersion() {
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
         .replaceAll('__BUILD_ID__', buildId)
         .replace('/*__APP_FILES__*/', list(/\.(js|css)$/))
-        .replace('/*__FONT_FILES__*/', list(/\.woff2$/)));
+        .replace('/*__FONT_FILES__*/', list(/\.(woff2|mp3)$/)));
     },
   };
 }

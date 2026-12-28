@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Archive as ArchiveIcon, ScrollText, Settings, ChevronRight, Wifi, WifiOff, AlertCircle, BarChart2, ScanLine } from 'lucide-react';
+import { Play, Archive as ArchiveIcon, ScrollText, Settings, ChevronRight, Wifi, WifiOff, AlertCircle, BarChart2 } from 'lucide-react';
 import { Ornament } from '../components/ui.jsx';
 import { DiceHero } from '../components/Dice.jsx';
 import { useOnlineStore } from '../online/onlineStore.ts';

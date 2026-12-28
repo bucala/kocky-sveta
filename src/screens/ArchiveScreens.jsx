@@ -1,19 +1,65 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2, Save, X, Archive as ArchiveIcon, Trophy, Users, AlertTriangle, Check, Play, Crown, Calendar, ChevronRight, Target, Edit3, Clock, Sigma, Layers } from 'lucide-react';
+import { Plus, Trash2, Save, X, Archive as ArchiveIcon, Trophy, Users, AlertTriangle, Check, Play, Crown, Calendar, ChevronRight, Target, Edit3, Clock, Sigma, Layers, Search, RotateCcw, Share2 } from 'lucide-react';
 import { useBackHandler } from '../hooks/useBackHandler.js';
 import ScoreTable from '../components/ScoreTable.jsx';
-import { showConfirm } from '../components/Dialogs.jsx';
+import { showAlert, showConfirm } from '../components/Dialogs.jsx';
 import { GoldButton, Header, SafeTournamentFallback, Standings } from '../components/ui.jsx';
 import { TARGET_OPTIONS } from '../constants/game.js';
 import { formatDateTime, formatDuration } from '../lib/format.js';
 import { computeWinners, computePlayerTotals as computeTotals } from '../lib/tournamentEngine.js';
+import { getWinners } from '../lib/stats.js';
+import { archiveYears, EMPTY_FILTER, filterArchive, RESULTS } from '../lib/archiveFilter.js';
 import { parseScoreCell, formatScoreCell } from '../lib/scoreInput.js';
 import { useT, useLang, numberLocale } from '../lib/i18n.js';
 
 // ─── Archív turnajov: zoznam, detail a úprava ───────────────────────────
 
-export function ArchiveScreen({ tournaments, onBack, onView, onDelete, readOnly }) {
+// Hľadanie sa zobrazí až pri archíve, v ktorom je čo hľadať.
+const FILTER_FROM = 4;
+
+function ArchiveFilter({ tournaments, filter, onChange, found }) {
   const t = useT();
+  const set = (patch) => {
+    const next = { ...filter, ...patch };
+    // Výhra a prehra majú zmysel len pri hľadanom hráčovi.
+    if (!next.query.trim() && (next.result === 'won' || next.result === 'lost')) next.result = '';
+    onChange(next);
+  };
+  const names = useMemo(() => [...new Set(tournaments.flatMap(g => (Array.isArray(g?.players) ? g.players : [])))].sort((a, b) => String(a).localeCompare(String(b), 'sk')), [tournaments]);
+  const active = filter.query || filter.year || filter.result;
+  const field = 'w-full bg-transparent border ks-border-sub rounded-sm px-2 py-2 ks-cream';
+  return (
+    <div className="ks-card rounded-sm p-3 mb-3 space-y-2" role="search">
+      <label className="flex items-center gap-2">
+        <Search size={16} className="ks-gold shrink-0" />
+        <input value={filter.query} onChange={(e) => set({ query: e.target.value.slice(0, 40) })} list="ks-archive-players"
+          placeholder={t('filter.player')} aria-label={t('filter.player')} className={field} />
+        <datalist id="ks-archive-players">{names.map(n => <option key={n} value={n} />)}</datalist>
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <select value={filter.year} onChange={(e) => set({ year: e.target.value })} aria-label={t('filter.year')} className={field}>
+          <option value="" style={{ color: '#111' }}>{t('filter.year.all')}</option>
+          {archiveYears(tournaments).map(y => <option key={y} value={y} style={{ color: '#111' }}>{y}</option>)}
+        </select>
+        <select value={filter.result} onChange={(e) => set({ result: e.target.value })} aria-label={t('filter.result')} className={field}>
+          <option value="" style={{ color: '#111' }}>{t('filter.result.all')}</option>
+          {RESULTS.filter(r => filter.query.trim() || (r !== 'won' && r !== 'lost')).map(r => <option key={r} value={r} style={{ color: '#111' }}>{t(`filter.result.${r}`)}</option>)}
+        </select>
+      </div>
+      {active && (
+        <div className="flex items-center justify-between">
+          <span className="ks-muted text-xs" aria-live="polite">{t('filter.found', { n: found, total: tournaments.length })}</span>
+          <button onClick={() => onChange(EMPTY_FILTER)} className="ks-press ks-gold ks-mono text-xs px-2 py-1">{t('filter.clear')}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ArchiveScreen({ tournaments, onBack, onView, onDelete, readOnly, filter = EMPTY_FILTER, onFilterChange }) {
+  const t = useT();
+  const filterable = tournaments.length >= FILTER_FROM;
+  const shown = useMemo(() => (filterable ? filterArchive(tournaments, filter) : tournaments), [tournaments, filter, filterable]);
   return (
     <div className="min-h-screen ks-fade pb-8">
       <Header title={readOnly ? t('archive.title') : t('archive.title.edit')} onBack={onBack} />
@@ -24,14 +70,15 @@ export function ArchiveScreen({ tournaments, onBack, onView, onDelete, readOnly 
             <div>{t('archive.edit.hint')}</div>
           </div>
         )}
-        {tournaments.length === 0 ? (
+        {filterable && <ArchiveFilter tournaments={tournaments} filter={filter} onChange={onFilterChange} found={shown.length} />}
+        {shown.length === 0 ? (
           <div className="ks-card rounded-sm p-8 text-center">
             <ArchiveIcon className="ks-gold mx-auto opacity-40" size={48} />
-            <p className="ks-muted ks-body mt-3 italic">{t('archive.empty')}</p>
+            <p className="ks-muted ks-body mt-3 italic">{t(tournaments.length === 0 ? 'archive.empty' : 'filter.none')}</p>
           </div>
         ) : (
           <div className="space-y-2">
-            {tournaments.map(item => <ArchiveItem key={item.id} t={item} onView={() => onView(item)} onDelete={() => onDelete(item.id)} readOnly={readOnly} />)}
+            {shown.map(item => <ArchiveItem key={item.id} t={item} onView={() => onView(item)} onDelete={() => onDelete(item.id)} readOnly={readOnly} />)}
           </div>
         )}
       </div>
@@ -94,7 +141,7 @@ export function ArchiveItem({ t: tour, onView, onDelete, readOnly }) {
   );
 }
 
-export function ArchiveDetail({ tournament, onBack, onUpdate, readOnly, scoreDisplayMode, onToggleScoreMode, selectedSkin }) {
+export function ArchiveDetail({ tournament, onBack, onUpdate, readOnly, scoreDisplayMode, onToggleScoreMode, selectedSkin, onRematch }) {
   const t = useT();
   const loc = numberLocale(useLang());
   if (!tournament || !Array.isArray(tournament.players) || !Array.isArray(tournament.rounds)) return <SafeTournamentFallback title={t('archive.corrupt')} />;
@@ -102,6 +149,21 @@ export function ArchiveDetail({ tournament, onBack, onUpdate, readOnly, scoreDis
   const [draft, setDraft] = useState(null);
   // Späť počas úprav najprv zruší úpravy (rovnako ako tlačidlo Späť v hlavičke).
   useBackHandler(() => { setDraft(null); setEditing(false); }, editing);
+
+  const [sharing, setSharing] = useState(false);
+  async function shareResult() {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const [{ renderResultImage }, { shareImage }] = await Promise.all([import('../lib/resultImage.js'), import('../lib/shareFile.js')]);
+      const blob = await renderResultImage(tournament, { t, locale: loc });
+      const day = String(tournament.finishedAt || tournament.date || '').slice(0, 10) || 'hra';
+      if (await shareImage(blob, `kocky-sveta-${day}.png`, t('image.text')) === 'saved') showAlert(t('image.saved'));
+    } catch (e) {
+      console.error('[shareResult]', e);
+      showAlert(t('image.failed'));
+    } finally { setSharing(false); }
+  }
 
   function startEdit() {
     setDraft({
@@ -305,6 +367,20 @@ export function ArchiveDetail({ tournament, onBack, onUpdate, readOnly, scoreDis
             </div>
           </div>
         </div>
+
+        {!editing && getWinners(tournament).length > 0 && (
+          <div className="space-y-2">
+            {onRematch && tournament.players.length > 1 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <GoldButton icon={RotateCcw} onClick={() => onRematch([...tournament.players])}>{t('rematch.same')}</GoldButton>
+                <GoldButton icon={Play} variant="outline" onClick={() => onRematch([...tournament.players.slice(1), tournament.players[0]])}>
+                  <span className="min-w-0 truncate">{t('rematch.next', { name: tournament.players[1] })}</span>
+                </GoldButton>
+              </div>
+            )}
+            <GoldButton icon={Share2} variant="outline" className="w-full" disabled={sharing} onClick={shareResult}>{t('image.share')}</GoldButton>
+          </div>
+        )}
 
         {hasDiscrepancy && winnerComputation && (
           <div className="ks-card rounded-sm p-3 border-2 border-red-700/60 bg-red-950/30">

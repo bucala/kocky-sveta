@@ -16,6 +16,7 @@ import { MainMenu } from './screens/MainMenu.jsx';
 import { NewTournament } from './screens/NewTournament.jsx';
 import { GameViewModesScreen } from './screens/GameViewModesScreen.jsx';
 import { VisualAndSkinScreen } from './screens/VisualAndSkinScreen.jsx';
+import { SoundSettingsScreen } from './screens/SoundSettingsScreen.jsx';
 import { PrivacyScreen } from './screens/PrivacyScreen.jsx';
 import { DialogHost, showAlert, showConfirm } from './components/Dialogs.jsx';
 import { GoldButton, Header, Toast, StatusBanner, SafeTournamentFallback, Modal } from './components/ui.jsx';
@@ -37,7 +38,14 @@ import { decideRemoteActive, withNextRev, decideUndo, findUnsyncedGames, mergeUn
 import { computeWinners, computePlayerTotals as computeTotals } from './lib/tournamentEngine.js';
 
 import { sounds } from './lib/sounds.js';
-import { DEFAULT_EXTENSIONS, loadExtensions, hapticFeedback, MILESTONE_VALUES, PLAYER_COLORS } from './lib/extensions.js';
+import { commentator } from './lib/commentator.js';
+import { funnyClips, numberClips, winClips } from './lib/dubbing.js';
+import { DEFAULT_SOUND_SETTINGS, loadSoundSettings } from './lib/soundSettings.js';
+import { DEFAULT_FUNNY_MODES, loadFunnyModes, loadTextScale, TEXT_SCALES } from './lib/displayPrefs.js';
+import { EMPTY_FILTER } from './lib/archiveFilter.js';
+import { parseRoomLink } from './lib/roomLink.js';
+import { useGameFeedback } from './hooks/useGameFeedback.js';
+import { DEFAULT_EXTENSIONS, loadExtensions, hapticFeedback, hapticForValue, HAPTICS, MILESTONE_VALUES, PLAYER_COLORS } from './lib/extensions.js';
 import { LangContext, useT, useLang, numberLocale, translate } from './lib/i18n.js';
 import { Confetti } from './components/Confetti.jsx';
 import { BrawlBackground } from './components/BrawlBackground.jsx';
@@ -136,11 +144,11 @@ function SimplifiedResult({ kind, title, subtitle, onClose, actionLabel }) {
         )}
         {actionLabel && onClose ? (
           <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }}
-                  className="ks-press ks-mono text-[11px] ks-muted mt-3 tracking-widest px-3 py-1.5 rounded-sm border ks-border-sub">
+                  className="ks-press ks-mono text-[0.6875rem] ks-muted mt-3 tracking-widest px-3 py-1.5 rounded-sm border ks-border-sub">
             {actionLabel === 'KLIKNI PRE ZATVORENIE' ? t('common.closeCaps') : actionLabel}
           </button>
         ) : actionLabel ? (
-          <div className="ks-mono text-[10px] ks-muted mt-3 tracking-widest">{actionLabel}</div>
+          <div className="ks-mono text-[0.625rem] ks-muted mt-3 tracking-widest">{actionLabel}</div>
         ) : null}
       </div>
     </div>
@@ -242,7 +250,10 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [selectedSkin, setSelectedSkin] = useState('classic');
   const [selectedFont, setSelectedFont] = useState('default');
-  const [soundsEnabled, setSoundsEnabled] = useState(true);
+  const [soundSettings, setSoundSettings] = useState(DEFAULT_SOUND_SETTINGS);
+  const [textScale, setTextScale] = useState('normal');
+  const [archiveFilter, setArchiveFilter] = useState(EMPTY_FILTER);
+  const [roomInvite, setRoomInvite] = useState(null); // kód miestnosti z QR kódu
   const [hapticEnabled, setHapticEnabled] = useState(true);
   const [animationsEnabled, setAnimationsEnabled] = useState(true);
   const reducedMotion = useReducedMotion();
@@ -270,6 +281,7 @@ export default function App() {
   const [scoreDisplayMode, setScoreDisplayMode] = useState('delta');
   const [tournamentViewMode, setTournamentViewMode] = useState('basic');
   const [funnyWindowsDisplayMode, setFunnyWindowsDisplayMode] = useState('standard');
+  const [funnyModes, setFunnyModes] = useState(DEFAULT_FUNNY_MODES);
   const [adminSettings, setAdminSettings] = useState(DEFAULT_ADMIN_SETTINGS);
   const [showAdminPin, setShowAdminPin] = useState(false);
   const [showEasterEgg, setShowEasterEgg] = useState(false);
@@ -319,6 +331,7 @@ export default function App() {
       case 'admin':
       case 'viewModes':
       case 'visual':
+      case 'sounds':
       case 'rulesEditor':
         setView('settings');
         return;
@@ -342,6 +355,29 @@ export default function App() {
         setView('menu');
     }
   }, true);
+
+  // QR kód miestnosti: odkaz /join?room=KÓD otvorí Online s predvyplneným kódom.
+  // Pripojenie vždy potvrdzuje človek, lebo nahradí archív v zariadení.
+  useEffect(() => {
+    const open = (url) => {
+      const code = parseRoomLink(url);
+      if (!code) return;
+      setRoomInvite(code);
+      setOnlineReturnTo('menu');
+      setView('online');
+    };
+    if (!Capacitor.isNativePlatform()) {
+      if (parseRoomLink(window.location.href)) {
+        open(window.location.href);
+        window.history.replaceState(null, '', '/');
+      }
+      return undefined;
+    }
+    let remove;
+    CapacitorApp.getLaunchUrl().then((r) => { if (r?.url) open(r.url); }).catch(() => {});
+    CapacitorApp.addListener('appUrlOpen', (e) => open(e.url)).then((s) => { remove = () => s.remove(); }).catch(() => {});
+    return () => remove?.();
+  }, []);
 
   const { setRoomId: setOnlineRoomId, setUid: setOnlineUid, setStatus: setOnlineStatus, setRoomState: setOnlineRoomState, roomId: onlineRoomId, uid: onlineUid, roomState: onlineRoomState } = useOnlineStore();
 
@@ -433,7 +469,13 @@ export default function App() {
       try { const skin = await window.storage.get('selectedSkin'); if (skin?.value) { const s = JSON.parse(skin.value); setSelectedSkin(SKIN_PRESETS[s] ? s : 'classic'); } } catch {
         try { const legacySkin = localStorage.getItem('ks-skin'); if (legacySkin) setSelectedSkin(legacySkin); } catch {}
       }
-      try { const se = await window.storage.get('soundsEnabled'); if (se?.value) setSoundsEnabled(JSON.parse(se.value)); } catch {}
+      try {
+        const ss = await window.storage.get('soundSettings');
+        const legacy = await window.storage.get('soundsEnabled'); // prepínač do verzie 1.8.1
+        setSoundSettings(loadSoundSettings(ss?.value ? JSON.parse(ss.value) : null, legacy?.value ? JSON.parse(legacy.value) : true));
+      } catch {}
+      try { const fm = await window.storage.get('funnyModes'); if (fm?.value) setFunnyModes(loadFunnyModes(JSON.parse(fm.value))); } catch {}
+      try { const ts = await window.storage.get('textScale'); if (ts?.value) setTextScale(loadTextScale(JSON.parse(ts.value))); } catch {}
       try { const he = await window.storage.get('hapticEnabled'); if (he?.value) setHapticEnabled(JSON.parse(he.value)); } catch {}
       try { const ae = await window.storage.get('animationsEnabled'); if (ae?.value) setAnimationsEnabled(JSON.parse(ae.value)); } catch {}
       try { const qv = await window.storage.get('quickValues'); if (qv?.value) { const parsed = JSON.parse(qv.value); const clean = cleanQuickValues(parsed); if (clean.length > 0) setQuickValues(clean); } } catch {}
@@ -462,7 +504,9 @@ export default function App() {
     window.storage.set('selectedSkin', JSON.stringify(selectedSkin)).catch(() => {});
     try { localStorage.setItem('ks-skin', selectedSkin); } catch {}
   }, [selectedSkin, loaded]);
-  useEffect(() => { if (loaded) window.storage.set('soundsEnabled', JSON.stringify(soundsEnabled)).catch(() => {}); }, [soundsEnabled, loaded]);
+  useEffect(() => { if (loaded) window.storage.set('soundSettings', JSON.stringify(soundSettings)).catch(() => {}); }, [soundSettings, loaded]);
+  useEffect(() => { if (loaded) window.storage.set('funnyModes', JSON.stringify(funnyModes)).catch(() => {}); }, [funnyModes, loaded]);
+  useEffect(() => { if (loaded) window.storage.set('textScale', JSON.stringify(textScale)).catch(() => {}); }, [textScale, loaded]);
   useEffect(() => { if (loaded) window.storage.set('hapticEnabled', JSON.stringify(hapticEnabled)).catch(() => {}); }, [hapticEnabled, loaded]);
   useEffect(() => { if (loaded) window.storage.set('quickValues', JSON.stringify(quickValues)).catch(() => {}); }, [quickValues, loaded]);
   useEffect(() => { if (loaded) window.storage.set('knownPlayers', JSON.stringify(knownPlayers)).catch(() => {}); }, [knownPlayers, loaded]);
@@ -470,7 +514,21 @@ export default function App() {
   useEffect(() => { if (loaded) window.storage.set('lang', JSON.stringify(lang)).catch(() => {}); }, [lang, loaded]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { if (loaded) window.storage.set('animationsEnabled', JSON.stringify(animationsEnabled)).catch(() => {}); }, [animationsEnabled, loaded]);
-  useEffect(() => { sounds.setEnabled(soundsEnabled); }, [soundsEnabled]);
+  useEffect(() => { sounds.configure(soundSettings); commentator.configure(soundSettings, lang); }, [soundSettings, lang]);
+  // Veľkosť textu: všetky rozmery sú v rem, stačí zmeniť základ.
+  useEffect(() => { document.documentElement.style.fontSize = textScale === 'normal' ? '' : `${TEXT_SCALES[textScale]}%`; }, [textScale]);
+  useEffect(() => {
+    const unlock = () => sounds.unlock();
+    const onClick = (e) => { if (e.target.closest?.('button')) sounds.play('click'); };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, []);
 
   useEffect(() => { if (loaded) window.storage.set('rules', JSON.stringify(rules)).catch(() => {}); }, [rules, loaded]);
   useEffect(() => {
@@ -937,7 +995,8 @@ export default function App() {
   }, [adminSettings.roomName, rules, selectedSkin, setOnlineRoomId, setOnlineUid, setOnlineStatus, lang]);
 
 function startTournament(players, targetScore) {
-    sounds.playStart();
+    sounds.play('start');
+    if (soundSettings.comment.info) commentator.say([{ clips: ['start'], text: t('dub.start') }], { delay: 1.4 });
     setUndoStack([]);
     const newTournament = {
       id: Date.now(),
@@ -1005,7 +1064,6 @@ function startTournament(players, targetScore) {
       finishedAt: new Date().toISOString(),
       _validatedTotals: validation.totals,
     };
-    sounds.playWin();
     setTournaments(prev => [finished, ...prev]);
     setActive(null);
     syncActiveNow(null);
@@ -1050,12 +1108,18 @@ function startTournament(players, targetScore) {
         });
         const canShare = await Share.canShare();
         if (canShare?.value) {
-          await Share.share({
-            title: 'Export Kocky sveta',
-            text: t('app.export.shareText'),
-            url: result.uri,
-            dialogTitle: t('app.export.shareDialog')
-          });
+          try {
+            await Share.share({
+              title: 'Export Kocky sveta',
+              text: t('app.export.shareText'),
+              url: result.uri,
+              dialogTitle: t('app.export.shareDialog')
+            });
+          } catch (e) {
+            // Zrušené zdieľanie nie je chyba: súbor už je uložený v Dokumentoch.
+            if (!/cancel/i.test(e?.message || '')) throw e;
+            showAlert(t('app.export.saved', { file: fileName }));
+          }
         } else {
           showAlert(t('app.export.saved', { file: fileName }));
         }
@@ -1116,7 +1180,6 @@ function startTournament(players, targetScore) {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
   }
@@ -1200,7 +1263,7 @@ function startTournament(players, targetScore) {
           diceAnimated={loaded && motionEnabled && extensions.menuDice}
           liteEffects={liteEffects}
           onNew={() => setView('newTournament')}
-          onArchive={() => { setArchiveReturnTo('menu'); setView('archive'); }}
+          onArchive={() => { setArchiveFilter(EMPTY_FILTER); setArchiveReturnTo('menu'); setView('archive'); }}
           onStats={() => setView('playerStats')}
           onrules={() => setView('rules')}
           onSettings={() => setView('settings')}
@@ -1219,7 +1282,7 @@ function startTournament(players, targetScore) {
           onExport={exportToExcel}
           onImport={importFromExcel}
           onClearAll={clearAllData}
-          onArchive={() => { setArchiveReturnTo('settings'); setView('archive'); }}
+          onArchive={() => { setArchiveFilter(EMPTY_FILTER); setArchiveReturnTo('settings'); setView('archive'); }}
           onScan={() => { setScanReturnTo('settings'); setView('scan'); }}
           tournamentCount={tournaments.length}
           selectedSkin={selectedSkin}
@@ -1230,6 +1293,10 @@ function startTournament(players, targetScore) {
           onTournamentViewModeChange={setTournamentViewMode}
           onViewModes={() => setView('viewModes')}
           onVisualAndSkins={() => setView('visual')}
+          onSounds={() => setView('sounds')}
+          soundSettings={soundSettings}
+          funnyModes={funnyModes}
+          onFunnyModesChange={setFunnyModes}
           funnyWindowsDisplayMode={funnyWindowsDisplayMode}
           onFunnyWindowsDisplayModeChange={setFunnyWindowsDisplayMode}
           onAdmin={() => setShowAdminPin(true)}
@@ -1267,10 +1334,8 @@ function startTournament(players, targetScore) {
           tournamentViewMode={tournamentViewMode}
           onTournamentViewModeChange={setTournamentViewMode}
           onViewModes={() => setView('viewModes')}
-          soundsEnabled={soundsEnabled}
-          onSoundsToggle={() => setSoundsEnabled(v => !v)}
-          hapticEnabled={hapticEnabled}
-          onHapticToggle={() => setHapticEnabled(v => !v)}
+          textScale={textScale}
+          onTextScaleChange={setTextScale}
           animationsEnabled={animationsEnabled}
           onAnimationsToggle={() => setAnimationsEnabled(v => !v)}
           extensions={extensions}
@@ -1278,6 +1343,15 @@ function startTournament(players, targetScore) {
           effectsLevel={effectsLevel}
           lang={lang}
           onLangChange={setLang}
+        />
+      )}
+      {view === 'sounds' && (
+        <SoundSettingsScreen
+          onBack={() => setView('settings')}
+          settings={soundSettings}
+          onChange={setSoundSettings}
+          hapticEnabled={hapticEnabled}
+          onHapticToggle={() => setHapticEnabled(v => !v)}
         />
       )}
       {view === 'newTournament' && <NewTournament onBack={() => setView('menu')} onStart={startTournament} knownPlayers={knownPlayers} onKnownPlayersChange={setKnownPlayers} defaultTarget={ruleFrom(rules, 'r15')?.points} />}
@@ -1294,6 +1368,8 @@ function startTournament(players, targetScore) {
             onSkinChange={setSelectedSkin}
             tournamentViewMode={tournamentViewMode}
             funnyWindowsDisplayMode={funnyWindowsDisplayMode}
+            funnyEnabled={funnyModes[tournamentViewMode] ?? true}
+            soundSettings={soundSettings}
             debugMode={adminSettings.debugMode}
             minWriteOffOverride={adminSettings.minWriteOffOverride}
             canUndo={undoStack.length > 0}
@@ -1315,6 +1391,8 @@ function startTournament(players, targetScore) {
           onView={(tour) => { setViewingTournament(tour); setView('archiveDetail'); }}
           onDelete={async (id) => { if (await showConfirm(t('app.delete.msg'), { title: t('app.delete.title'), confirmLabel: t('app.delete.confirm'), danger: true })) setTournaments(prev => prev.filter(x => x.id !== id)); }}
           onScan={() => { setScanReturnTo('archive'); setView('scan'); }}
+          filter={archiveFilter}
+          onFilterChange={setArchiveFilter}
           readOnly={archiveReturnTo === 'menu'}
         />
       )}
@@ -1336,6 +1414,7 @@ function startTournament(players, targetScore) {
           scoreDisplayMode={scoreDisplayMode}
           onToggleScoreMode={handleToggleScoreMode}
           selectedSkin={selectedSkin}
+          onRematch={active ? null : (players) => startTournament(players, viewingTournament.targetScore || 10000)}
         />
       ) : (
         <SafeTournamentFallback title={t('app.fallback.archive')} />
@@ -1344,7 +1423,7 @@ function startTournament(players, targetScore) {
       {view === 'rules' && <RulesView rules={rules} onBack={() => setView('menu')} />}
       {view === 'online' && (
         <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center ks-muted ks-mono text-xs">{t('app.loadingOnline')}</div>}>
-          <OnlineScreen onBack={() => setView(onlineReturnTo)} activeSkin={selectedSkin} activeRules={rules} defaultRoomName={adminSettings.roomName} />
+          <OnlineScreen onBack={() => setView(onlineReturnTo)} activeSkin={selectedSkin} activeRules={rules} defaultRoomName={adminSettings.roomName} invite={roomInvite} onInviteDone={() => setRoomInvite(null)} />
         </React.Suspense>
       )
       }
@@ -1511,7 +1590,7 @@ function useFunnyQueue() {
 function TournamentScreen({
   tournament, rules, onUpdate, onFinish, onAbort, onMenu,
   scoreDisplayMode, onToggleScoreMode, selectedSkin, onSkinChange,
-  tournamentViewMode, funnyWindowsDisplayMode, debugMode, minWriteOffOverride,
+  tournamentViewMode, funnyWindowsDisplayMode, funnyEnabled = true, soundSettings = DEFAULT_SOUND_SETTINGS, debugMode, minWriteOffOverride,
   canUndo = false, onUndo,
   isOnline, quickValues, onQuickValuesChange, extensions = {}, hapticEnabled = true, motionEnabled = true, liteEffects = false
 }) {
@@ -1546,6 +1625,7 @@ function TournamentScreen({
   const [temporaryKingToken, setTemporaryKingToken] = useState(null);
   const [deferTemporaryKingUntilWinPopupCloses, setDeferTemporaryKingUntilWinPopupCloses] = useState(false);
   const [winnerCelebration, setWinnerCelebration] = useState(null);
+  const celebratedRef = useRef(null);
   // Počas krátkej oslavy víťaza (pred uložením do archívu) Späť nič nerobí.
   useBackHandler(() => {}, !!winnerCelebration);
   const funnyCountRef = useRef(players.map(() => 0));
@@ -1556,6 +1636,11 @@ function TournamentScreen({
   const prevTotalsRef = useRef(null);
   const [milestoneFlash, setMilestoneFlash] = useState(null);
 
+  // Zvuk ťahu zaznie až po zvuku zápisu; keď hráča ohlási hlas, je zbytočný.
+  function announceTurn() {
+    if (soundSettings.voice === 'off') setTimeout(() => sounds.play('turn'), 500);
+  }
+
   useEffect(() => {
     if (!isOnline) { prevPlayerRef.current = currentPlayer; return; }
     if (currentPlayer !== prevPlayerRef.current) {
@@ -1564,11 +1649,10 @@ function TournamentScreen({
       if (extensions.turnNotification) {
         setToast({ msg: t('toast.turn', { name }), kind: 'info' });
         const timer = setTimeout(() => setToast(null), 3500);
-        sounds.playTurn();
+        announceTurn();
         return () => clearTimeout(timer);
-      } else {
-        sounds.playTurn();
       }
+      announceTurn();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPlayer, isOnline]);
@@ -1594,7 +1678,18 @@ function TournamentScreen({
   const pendingSum = pending.reduce((a, b) => a + (typeof b === 'number' ? b : b === 'six' ? Math.max(0, target - total) : 0), 0);
   const newTotal = total + pendingSum;
 
-  function showToast(msg, kind = 'info') {
+  // Informačná hláška komentátora; `clips` je dabing, `text` prečíta hlas zariadenia.
+  function comment(clips, text, opts) {
+    if (soundSettings.comment.info) commentator.say([{ clips, text }], opts);
+  }
+
+  // Komentár zápisu zaznie ako prvý, toto sa pripojí za neho.
+  function commentAfterEntry(clip, text) {
+    setTimeout(() => comment([clip], text, { append: true }), 150);
+  }
+
+  function showToast(msg, kind = 'info', clips = null) {
+    if (clips) comment(clips, msg, { delay: 0.1 });
     setToast({ msg, kind });
     setTimeout(() => setToast(null), 3500);
   }
@@ -1607,37 +1702,40 @@ function TournamentScreen({
           return lang === 'en' && m.msgEn ? { ...m, msg: m.msgEn } : m;
         })();
 
-    if (funnyWindowsDisplayMode === 'suppressed' && !opts.forceFullscreen) return;
+    if (funnyWindowsDisplayMode === 'suppressed' && !opts.forceFullscreen) return null;
+    // Hlášky vypnuté pre tento režim: užitočná informácia (info) ostane ako malý popup.
+    if (!funnyEnabled && !opts.info) return null;
+    // Hlášky sú po slovensky, anglický hlas zariadenia by ich skomolil.
+    const spoken = { clips: funnyClips(data.msg), text: lang === 'sk' ? data.msg : '' };
+    if (!opts.info) sounds.play('funny');
 
-    if (funnyWindowsDisplayMode === 'simplified' && !opts.forceFullscreen) {
+    if ((funnyWindowsDisplayMode === 'simplified' || !funnyEnabled) && !opts.forceFullscreen) {
       const dur = opts.duration ?? Math.max(POPUP_CONFIG.POPUP_DISPLAY_DURATION, 2600);
       setToast({ msg: data.msg, kind: 'info' });
       setTimeout(() => setToast(null), dur);
-      return;
+      return spoken;
     }
 
     funnyQueue.enqueue({ ...data, duration: opts.duration ?? 3500 });
+    return spoken;
   }
 
-  function maybeFunny() {
-    if (pendingSum <= 0 || pendingSum >= 500) return;
-    if (funnyCountRef.current[currentPlayer] >= 3) return;
-
-    const max = Math.max(...totals);
-    const min = Math.min(...totals);
-    const isFarBehind = total < max - 1500;
-    const isLastWithGap = total === min && totals.some(x => x > total + 800);
-
-    if ((isFarBehind || isLastWithGap) && Math.random() < 0.55) {
-      funnyCountRef.current[currentPlayer]++;
-      showFunny();
-    }
-  }
+  // Zvuky, hlas a hlášky po každom zápise – aj na zariadení, ktoré hru len sleduje.
+  useGameFeedback({
+    rounds, players, totals, target, currentPlayer, t, soundSettings,
+    hasWinner: tournament.winner !== null && tournament.winner !== undefined,
+    deciding: showDecisionPopup,
+    onFunny: (player) => {
+      if ((funnyCountRef.current[player] || 0) >= 3 || Math.random() >= 0.55) return null;
+      funnyCountRef.current[player] = (funnyCountRef.current[player] || 0) + 1;
+      return showFunny();
+    },
+  });
 
   function addPoints(v) {
     if (!Number.isFinite(v) || v === 0) return;
     if (isConfirmationTurn) {
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
     if (pending.some(p => p === 'dash' || p === 'six' || p === penaltyValue)) {
@@ -1654,7 +1752,7 @@ function TournamentScreen({
 
   function addPenalty() {
     if (isConfirmationTurn) {
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
     if (pending.length === 1 && pending[0] === penaltyValue) return; 
@@ -1677,10 +1775,12 @@ function TournamentScreen({
     setPending([]);
     setCustomInput('');
     if (res && res.ok) {
+      sounds.play('undo');
+      if (hapticEnabled) hapticFeedback(HAPTICS.undo);
       setShowTemporaryKingPopup(false);
       setTemporaryKingToken(null);
       setDeferTemporaryKingUntilWinPopupCloses(false);
-      showToast(t('toast.undone'), 'info');
+      showToast(t('toast.undone'), 'info', ['undone']);
     } else if (res && res.reason === 'changed') {
       showToast(t('toast.undoConflict'), 'warn');
     }
@@ -1729,7 +1829,7 @@ function TournamentScreen({
 
   function sixOfKindWin() {
     if (isConfirmationTurn) {
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
     if (!sixArmed) { setSixArmed(true); return; }
@@ -1802,7 +1902,7 @@ function TournamentScreen({
 
     if (isConfirmationTurn) {
       // V confirmation kole smie hráč len čiarkovať (ničnehodenie)
-      showToast(t('toast.dashRequired'), 'warn');
+      showToast(t('toast.dashRequired'), 'warn', ['needdash']);
       return;
     }
 
@@ -1818,9 +1918,9 @@ function TournamentScreen({
     if (isEndgame) {
       if (pendingSum === exactNeeded) {
         if (strictMode) {
-          maybeFunny();
         if (!isLastPlayerInRound) {
           showToast(t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }), 'info');
+          commentAfterEntry('reached', t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }));
         }
           advance(pendingSum, {
             addCandidate: currentPlayer,
@@ -1853,36 +1953,38 @@ function TournamentScreen({
         return;
       }
       if (overshootRejects && pendingSum > exactNeeded) {
-        showToast(t('toast.exactRethrow', { n: exactNeeded }), 'overshoot');
+        showToast(t('toast.exactRethrow', { n: exactNeeded }), 'overshoot', ['again']);
         setPending([]);
         return;
       }
       showToast(t('toast.exactDash', { n: exactNeeded }), 'overshoot');
+      commentAfterEntry('autodash', t('toast.exactDash', { n: exactNeeded }));
       advance('dash');
       return;
     }
 
     if (pendingSum > 0 && pendingSum < minWO) {
-      showToast(t('toast.minEntry', { min: minWO }), 'warn');
+      showToast(t('toast.minEntry', { min: minWO }), 'warn', ['small']);
       return;
     }
 
     if (newTotal > target) {
       if (overshootRejects) {
-        showToast(t('toast.overRethrow', { target: fmtNum(target) }), 'overshoot');
+        showToast(t('toast.overRethrow', { target: fmtNum(target) }), 'overshoot', ['again']);
         setPending([]);
         return;
       }
       showToast(t('toast.overDash', { target: fmtNum(target) }), 'overshoot');
+      commentAfterEntry('autodash', t('toast.overDash', { target: fmtNum(target) }));
       advance('dash');
       return;
     }
 
     if (newTotal === target) {
-      maybeFunny();
       if (strictMode) {
         if (!isLastPlayerInRound) {
           showToast(t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }), 'info');
+          commentAfterEntry('reached', t('toast.reachedTarget', { name: players[currentPlayer], target: fmtNum(target) }));
         }
         advance(pendingSum, {
           addCandidate: currentPlayer,
@@ -1893,7 +1995,6 @@ function TournamentScreen({
         return;
       }
       if (isLastPlayerInRound) {
-        maybeFunny();
         advance(pendingSum, {
           addCandidate: currentPlayer,
           autoConfirm: true,
@@ -1908,7 +2009,6 @@ function TournamentScreen({
       return;
     }
 
-    maybeFunny();
     advance(pendingSum);
   }
 
@@ -2084,7 +2184,7 @@ function TournamentScreen({
         pendingDecision: null,
       };
     });
-    if (hapticEnabled) hapticFeedback();
+    if (hapticEnabled) hapticFeedback(hapticForValue(value));
     setPending([]);
     setCustomInput('');
   }
@@ -2095,6 +2195,15 @@ function TournamentScreen({
       setToast(null);
       const winnerArr = Array.isArray(tournament.winner) ? tournament.winner : [tournament.winner];
       setWinnerCelebration({ winnerArr, isDraw: winnerArr.length > 1 });
+      // Online ozvena toho istého víťaza fanfáru nezopakuje.
+      const firstTime = celebratedRef.current !== winnerArr.join();
+      celebratedRef.current = winnerArr.join();
+      if (firstTime) sounds.play('win');
+      if (firstTime && hapticEnabled) hapticFeedback(HAPTICS.win);
+      if (firstTime && soundSettings.comment.result) {
+        const isDraw = winnerArr.length > 1;
+        commentator.say([{ clips: winClips(isDraw), text: t(isDraw ? 'speech.draw' : 'speech.win', { name: winnerArr.map(i => players[i]).join(', ') }) }], { delay: 1.2 });
+      }
       const id = setTimeout(() => {
         setWinnerCelebration(null);
         onFinish(tournament.winner);
@@ -2102,6 +2211,7 @@ function TournamentScreen({
       return () => clearTimeout(id);
     }
     // Víťaz zrušený (napr. vrátením zápisu) – zavrieť oslavu.
+    celebratedRef.current = null;
     setWinnerCelebration(null);
   }, [tournament.winner]);
 
@@ -2116,7 +2226,10 @@ function TournamentScreen({
         msg: t(strictMode ? 'funny.exactStrict' : 'funny.exact', { n: exactNeeded }),
         emoji: '🤙',
         variant: 'fight',
-      }, { duration: 4500 });
+      }, { duration: 4500, info: true });
+      // Pri čítaní po zápise už zaznelo, koľko chýba.
+      const n = numberClips(exactNeeded);
+      if (soundSettings.voice === 'off' && n) comment(['exactly', ...n], t('dub.exact', { n: exactNeeded }), { append: true });
     }, 400);
     return () => clearTimeout(timer);
   }, [currentPlayer, currentRound, isEndgame, isConfirmationTurn, exactNeeded]);
@@ -2151,6 +2264,11 @@ const isCombinedMode = tournamentViewMode === 'combined';
 // obsah musí presne zaplniť výšku obrazovky (dôležité najmä na Android TV).
 const isViewerMode = isObserverMode || isObserverSimplified;
 const blockFollowupPopups = showTemporaryKingPopup && temporaryKingToken !== null;
+useEffect(() => {
+  if (blockFollowupPopups) comment(['king'], t('king.funny'), { append: true });
+}, [blockFollowupPopups]);
+// Dočasný kráľ je dôležitá informácia: bez hlášok sa ukáže ako malý popup.
+const kingStyle = funnyEnabled || funnyWindowsDisplayMode !== 'standard' ? funnyWindowsDisplayMode : 'simplified';
 const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
 
 // showDecisionPopup je teraz odvodený (derived) – useEffect na setShowWinPendingPopup
@@ -2186,11 +2304,11 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
             </div>
             <div className="flex items-end justify-between gap-3 mb-1">
               <div className="flex-1 min-w-0">
-                <div className="ks-mono ks-muted text-[10px] mb-0.5">{t('game.player')}</div>
+                <div className="ks-mono ks-muted text-[0.625rem] mb-0.5">{t('game.player')}</div>
                 <div title={players[currentPlayer]} className="ks-display text-4xl ks-cream font-bold leading-tight truncate">{players[currentPlayer]}</div>
               </div>
               <div className="text-right shrink-0">
-                <div className="ks-mono ks-muted text-[10px] mb-0.5">{t('game.score')}</div>
+                <div className="ks-mono ks-muted text-[0.625rem] mb-0.5">{t('game.score')}</div>
                 <div className={`ks-display text-5xl font-bold leading-none ${total < 0 ? 'ks-text-accent' : 'ks-gold'}`} style={{ textShadow: total >= 0 ? '0 2px 12px rgba(212,184,106,0.3)' : 'none' }}>
                   {total.toLocaleString(numberLocale(lang))}
                 </div>
@@ -2386,13 +2504,13 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           </div>
           <div className="flex items-end justify-between gap-3 mb-1">
             <div className="flex-1 min-w-0">
-              <div className="ks-mono ks-muted text-[10px] mb-0.5">{t('game.player')}</div>
+              <div className="ks-mono ks-muted text-[0.625rem] mb-0.5">{t('game.player')}</div>
               <div title={players[currentPlayer]} className="ks-display text-4xl ks-cream font-bold leading-tight truncate">
                 {players[currentPlayer]}
               </div>
             </div>
             <div className="text-right shrink-0">
-              <div className="ks-mono ks-muted text-[10px] mb-0.5">{t('game.score')}</div>
+              <div className="ks-mono ks-muted text-[0.625rem] mb-0.5">{t('game.score')}</div>
               <div className={`ks-display text-5xl font-bold leading-none ${total < 0 ? 'ks-text-accent' : 'ks-gold'}`}
                    style={{ textShadow: total >= 0 ? '0 2px 12px rgba(212,184,106,0.3)' : 'none' }}>
                 {total.toLocaleString(numberLocale(lang))}
@@ -2506,9 +2624,9 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
                 </button>
               </div>
               <div className={`grid ${sixButton ? 'grid-cols-3' : 'grid-cols-2'} gap-2 mt-1`}>
-                <div className="ks-muted text-[10px] italic text-center">{t('game.dashHint')}</div>
-                {sixButton && <div className="ks-muted text-[10px] italic text-center">{t(sixOfKind === 'Automatická výhra' ? 'game.six.hint' : 'game.six.fixedHint')}</div>}
-                <div className="ks-muted text-[10px] italic text-center">{t('game.penaltyHint')}</div>
+                <div className="ks-muted text-[0.625rem] italic text-center">{t('game.dashHint')}</div>
+                {sixButton && <div className="ks-muted text-[0.625rem] italic text-center">{t(sixOfKind === 'Automatická výhra' ? 'game.six.hint' : 'game.six.fixedHint')}</div>}
+                <div className="ks-muted text-[0.625rem] italic text-center">{t('game.penaltyHint')}</div>
               </div>
             </div>
           </div>
@@ -2536,7 +2654,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
       )}
 
       {/* DOČASNÝ KRÁĽ — varianta podľa režimu */}
-      {blockFollowupPopups && funnyWindowsDisplayMode === 'standard' && (
+      {blockFollowupPopups && kingStyle === 'standard' && (
         <FunnyOverlay
           data={{
             msg: t('king.funny'),
@@ -2550,7 +2668,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           }}
         />
       )}
-      {blockFollowupPopups && funnyWindowsDisplayMode === 'simplified' && (
+      {blockFollowupPopups && kingStyle === 'simplified' && (
         <SimplifiedResult
           kind="temporary-king"
           title={t('king.title')}
@@ -2563,7 +2681,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
           }}
         />
       )}
-      {blockFollowupPopups && funnyWindowsDisplayMode === 'suppressed' && (
+      {blockFollowupPopups && kingStyle === 'suppressed' && (
         <SimplifiedResult
           kind="temporary-king"
           title={t('king.title')}
@@ -2650,7 +2768,7 @@ const currentPlayerColor = PLAYER_COLORS[currentPlayer % PLAYER_COLORS.length];
         />
       )}
       {debugMode && (
-        <div className="fixed bottom-0 left-0 right-0 z-[9999] bg-black/85 text-green-400 font-mono text-[10px] px-3 py-2 space-y-0.5 pointer-events-none">
+        <div className="fixed bottom-0 left-0 right-0 z-[9999] bg-black/85 text-green-400 font-mono text-[0.625rem] px-3 py-2 space-y-0.5 pointer-events-none">
           <div>🐛 DEBUG · currentPlayer: {currentPlayer} ({players[currentPlayer]}) · round: {currentRound}</div>
           <div>minWO: {minWO}{minWriteOffOverride != null ? ' (override)' : ''} · winner: {JSON.stringify(tournament.winner)} · pendingDecision: {tournament.pendingDecision ? tournament.pendingDecision.type : 'null'}</div>
           <div>confirmQueue: [{(tournament.confirmationQueue || []).join(', ')}] · pending: [{pending.join(', ')}]</div>
@@ -2702,13 +2820,13 @@ function DecisionPresenter({ playerName, target, displayMode, onConfirm, onRejec
               className="ks-press py-4 px-3 rounded-sm border-2 ks-border-accent ks-bg-confirm hover:brightness-125">
               <Crown size={20} className="ks-gold mx-auto mb-1" />
               <div className="ks-display ks-gold text-base font-bold">✓ {t('decision.confirmed')}</div>
-              <div className="ks-muted text-[10px] ks-mono mt-0.5">{t('decision.confirmedSub')}</div>
+              <div className="ks-muted text-[0.625rem] ks-mono mt-0.5">{t('decision.confirmedSub')}</div>
             </button>
             <button onClick={onReject}
               className="ks-press py-4 px-3 rounded-sm border-2 border-red-900/50 ks-bg-reject hover:brightness-125">
               <X size={20} className="ks-text-accent mx-auto mb-1" />
               <div className="ks-display ks-text-accent text-base font-bold">{t('decision.rejected')}</div>
-              <div className="ks-text-accent/60 text-[10px] ks-mono mt-0.5">{t('decision.rejectedSub')}</div>
+              <div className="ks-text-accent/60 text-[0.625rem] ks-mono mt-0.5">{t('decision.rejectedSub')}</div>
             </button>
           </div>
         </div>

@@ -33,8 +33,15 @@ export function loadExtensions(stored) {
 
 export const MILESTONE_VALUES = [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000];
 
-export function hapticFeedback(pattern = [20]) {
+// Vzory vibrácií v ms (vibrácia, pauza, …).
+export const HAPTICS = { score: [20], dash: [12], penalty: [70, 50, 70], undo: [12, 40, 12], win: [80, 60, 80, 60, 200] };
+
+export function hapticFeedback(pattern = HAPTICS.score) {
   try { navigator.vibrate?.(pattern); } catch {}
+}
+
+export function hapticForValue(value) {
+  return typeof value !== 'number' ? HAPTICS.dash : value < 0 ? HAPTICS.penalty : HAPTICS.score;
 }
 
 export function getInitials(name = '') {

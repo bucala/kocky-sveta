@@ -18,7 +18,7 @@ export function isCompletedGame(t) {
   return getWinners(t).length > 0;
 }
 
-function gameDate(t) {
+export function gameDate(t) {
   return t.finishedAt || t.date || t.startedAt || null;
 }
 
@@ -28,17 +28,21 @@ function timeOf(t) {
   return Number.isFinite(ms) ? ms : 0;
 }
 
-function nameKey(name) {
+export function nameKey(name) {
   return String(name ?? '').trim().toLocaleLowerCase('sk');
+}
+
+// Dohrané hry od najnovšej po najstaršiu (nové pole, vstup sa nemení).
+export function completedGames(tournaments) {
+  return (Array.isArray(tournaments) ? tournaments : [])
+    .filter(t => Array.isArray(t?.players) && Array.isArray(t?.rounds) && t.players.length >= 2)
+    .filter(isCompletedGame)
+    .sort((a, b) => timeOf(b) - timeOf(a));
 }
 
 export function computeAllStats(tournaments) {
   const map = {};
-  const games = (Array.isArray(tournaments) ? tournaments : [])
-    .filter(t => Array.isArray(t?.players) && Array.isArray(t?.rounds) && t.players.length >= 2)
-    .filter(isCompletedGame)
-    // od najnovšej po najstaršiu, aby „Posledné hry“ ukazovali naozaj posledné
-    .sort((a, b) => timeOf(b) - timeOf(a));
+  const games = completedGames(tournaments);
 
   for (const t of games) {
     const totals = computePlayerTotals(t.rounds, t.players.length);

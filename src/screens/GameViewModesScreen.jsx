@@ -85,7 +85,7 @@ export function GameViewModesScreen({ onBack, selectedMode, onChangeMode, select
                     </div>
                   )}
                 </div>
-                {selectedMode === opt.id ? <div className="ks-gold ks-mono text-[10px] text-right mt-1">{t('ui.active.n')}</div> : <div className="h-[14px] mt-1" />}
+                {selectedMode === opt.id ? <div className="ks-gold ks-mono text-[0.625rem] text-right mt-1">{t('ui.active.n')}</div> : <div className="h-[14px] mt-1" />}
               </div>
             </div>
           </button>

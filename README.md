@@ -6,12 +6,12 @@
 ![React](https://img.shields.io/badge/React-18.x-0f172a?style=for-the-badge&logo=react)
 ![Firebase](https://img.shields.io/badge/Firebase-12.x-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Capacitor](https://img.shields.io/badge/Capacitor-6.x-2563eb?style=for-the-badge&logo=capacitor&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-146%2F146%20✓-22c55e?style=for-the-badge)
-![Release](https://img.shields.io/badge/release-v1.8.1-d4b86a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-162%2F162%20✓-22c55e?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v1.9.0-d4b86a?style=for-the-badge)
 
-## 📦 Status: STABILNÝ — v1.8.1
+## 📦 Status: STABILNÝ — v1.9.0
 
-> **Verzia 1.8.1** — ochrana archívu a rozohranej hry, web offline, presná obnova z Excelu; od 1.8.0 vizuálny upgrade: 3D kocky, efekt pripísaných bodov, nová oslava víťaza, hra na TV na jednej obrazovke
+> **Verzia 1.9.0** — nové zvuky a ich nastavenie, dabovaný komentátor, odveta, výsledok ako obrázok, rekordy, hľadanie v archíve, QR pripojenie, väčší text
 
 ---
 
@@ -50,6 +50,12 @@
 ---
 
 ## 🆕 Changelog
+
+### v1.9.0 — Zvuky, odveta a rekordy *(2026-12-28)*
+- Nové zvuky, obrazovka „Zvuky, hlas a vibrácie“, komentátor s mužským a ženským dabingom, funkčné vibrácie v Android appke
+- Funny hlášky podľa režimu zobrazenia, veľkosť textu
+- Odveta, výsledok ako obrázok, hľadanie v archíve, vzájomné zápasy a rekordy
+- Pripojenie do online miestnosti cez QR kód
 
 ### v1.8.1 — Ochrana dát *(2026-12-27)*
 
@@ -173,7 +179,7 @@ Detaily: [`release-notes.md`](./release-notes.md), [`CHANGELOG.md`](./CHANGELOG.
 
 #### 🔊 Zvuky & animácie
 
-- **Zvukový systém** — herné efekty (zápis, penalta, víťazstvo…)
+- **Zvukový systém** — nahrávky s hlasitosťou po skupinách, náhradné tóny, dabovaný komentátor
 - **Animácie** — konfigurovateľné cez nastavenia
 - **Funny windows** — konfigurovateľný mód zobrazenia vtipných hlášok
 - **Caveat Brush** — nový ručne písaný font
@@ -273,7 +279,7 @@ Jeden sken stojí zlomok centu (fotka sa zmenší na 1568 px, model beží s ní
 ```bash
 npm run dev      # dev server
 npm test         # Vitest unit testy
-npm run e2e      # testy v prehliadači: dymový test + pravidlá r13–r18 (po npm run build)
+npm run e2e      # testy v prehliadači: dymový test, pravidlá r13–r18, krízové situácie, funkcie 1.9.0 (po npm run build)
 npm run build    # produkčný build
 npm run preview  # lokálny náhľad produkcie
 ```
@@ -414,6 +420,7 @@ src/
 api/scan.js                    — OCR endpoint (Vercel, Claude Haiku)
 e2e/smoke.mjs                  — dymový test v prehliadači (Playwright)
 e2e/rules.mjs                  — testy pravidiel r13–r18 na hernej obrazovke
+e2e/features.mjs               — zvuky, odveta, QR, hľadanie a ďalšie funkcie 1.9.0
 ```
 
 ---
@@ -516,4 +523,4 @@ Firestore odmietol zápis (napr. bezpečnostné pravidlá). Skontroluj `firestor
 
 ---
 
-**Aktuálna verzia:** 1.8.1
+**Aktuálna verzia:** 1.9.0

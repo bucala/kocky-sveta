@@ -2,6 +2,7 @@
 //   <Die value={5} size={24} />       plochá kocka (pravidlá, výber skinu)
 //   <Die3D value={5} size={64} />     priestorová kocka (menu, víťazstvo)
 import React, { useEffect, useMemo, useState } from 'react';
+import { sounds } from '../lib/sounds.js';
 
 const PIPS = {
   1: [[50, 50]],
@@ -83,12 +84,13 @@ const roll = () => 1 + Math.floor(Math.random() * 6);
 const AUTO_ROLL_MS = 4600;
 
 // Trojica kociek v menu, samostatná od animovaného pozadia. Kocky sa samy
-// prehadzujú a ťuknutie nimi hodí. Medzi hodmi stoja, takže nič nestoja výkon.
+// prehadzujú (potichu) a ťuknutie nimi hodí aj so zvukom. Medzi hodmi stoja, takže nič nestoja výkon.
 //   animated=false  kocky len ležia      lite  hod iba pri otvorení a ťuknutí
 // Je to len ozdoba: nemá fokus, takže na TV nepridáva krok navigácie.
 export function DiceHero({ animated = true, lite = false }) {
   const [state, setState] = useState({ values: [5, 1, 6], turns: 0 });
   const throwDice = () => setState((s) => ({ values: [roll(), roll(), roll()], turns: s.turns + 1 }));
+  const tap = () => { sounds.dice(); if (animated) throwDice(); };
   useEffect(() => {
     if (!animated) return undefined;
     const first = setTimeout(throwDice, 60);
@@ -99,7 +101,7 @@ export function DiceHero({ animated = true, lite = false }) {
   // striedanie dvoch rovnakých animácií spustí poskočenie pri každom hode
   const toss = animated && !lite && turns ? `ks-toss-${turns % 2}` : '';
   return (
-    <div className={`ks-dice-hero ${toss} ${animated ? '' : 'ks-dice-still'}`} aria-hidden="true" onPointerDown={animated ? throwDice : undefined}>
+    <div className={`ks-dice-hero ${toss} ${animated ? '' : 'ks-dice-still'}`} aria-hidden="true" onClick={tap}>
       <span className="ks-dice-hero-a"><Die3D value={a} size={62} turns={turns} tiltX={-26} tiltY={32} /></span>
       <span className="ks-dice-hero-b"><Die3D value={b} size={50} turns={-turns} tiltX={-30} tiltY={-24} delay={70} /></span>
       <span className="ks-dice-hero-c"><Die3D value={c} size={40} turns={turns} tiltX={-22} tiltY={-38} delay={130} /></span>

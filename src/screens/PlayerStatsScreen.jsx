@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, Trophy, Target, TrendingUp, Hash, Award, Percent, Calendar } from 'lucide-react';
+import { ChevronLeft, Trophy, Target, TrendingUp, Hash, Award, Percent, Calendar, Flame } from 'lucide-react';
 import { computeAllStats } from '../lib/stats.js';
+import { groupRecords, headToHead, winStreak } from '../lib/records.js';
+import { formatDate } from '../lib/format.js';
 import { useT, useLang, numberLocale } from '../lib/i18n.js';
 
 const PLAYER_COLORS = ['#d4b86a','#e07070','#7eb8e0','#7ede9a','#e0a870','#b07ee0','#e0d870','#70e0d4'];
@@ -32,6 +34,10 @@ export function PlayerStatsScreen({ tournaments, onBack }) {
   const loc = numberLocale(useLang());
   const stats = useMemo(() => computeAllStats(tournaments), [tournaments]);
   const [selected, setSelected] = useState(0);
+  const records = useMemo(() => groupRecords(tournaments), [tournaments]);
+  const who = stats[selected]?.name;
+  const duels = useMemo(() => (who ? headToHead(tournaments, who) : []), [tournaments, who]);
+  const streak = useMemo(() => (who ? winStreak(tournaments, who) : { longest: 0, current: 0 }), [tournaments, who]);
 
   if (stats.length === 0) {
     return (
@@ -114,6 +120,47 @@ export function PlayerStatsScreen({ tournaments, onBack }) {
             sub={t('stats.rounds.sub', { n: s.games > 0 ? Math.round(s.roundsPlayed / s.games) : 0 })} />
           <StatCard icon={Calendar}   label={t('stats.games')}    value={s.games}
             sub={t('stats.topOpponent', { name: s.topOpponent })} />
+          <StatCard icon={Flame}      label={t('stats.streak')}   value={streak.longest}
+            sub={t('stats.streak.sub', { n: streak.current })} />
+        </div>
+
+        {/* Vzájomné zápasy */}
+        {duels.length > 0 && (
+          <div className="ks-card rounded-sm p-3">
+            <div className="ks-mono ks-muted text-xs mb-1">{t('stats.duels', { name: s.name })}</div>
+            <div className="ks-muted text-xs mb-3">{t('stats.duels.sub')}</div>
+            <div className="space-y-3">
+              {duels.map((d) => (
+                <div key={d.name}>
+                  <div className="flex items-baseline gap-2">
+                    <div className="ks-display ks-cream font-semibold flex-1 truncate">{d.name}</div>
+                    <div className="ks-mono font-semibold" aria-label={t('stats.duels.aria', { w: d.wins, l: d.losses, o: d.other })}>
+                      <span className="ks-gold">{d.wins}</span><span className="ks-muted"> : </span><span className="ks-cream">{d.losses}</span>
+                    </div>
+                    <div className="ks-muted text-xs w-16 text-right">{t(d.games === 1 ? 'stats.games.one' : d.games < 5 ? 'stats.games.few' : 'stats.games.many', { n: d.games })}</div>
+                  </div>
+                  <MiniBar value={d.wins} max={d.wins + d.losses} color={PLAYER_COLORS[selected % PLAYER_COLORS.length]} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Rekordy celej partie */}
+        <div className="ks-card rounded-sm p-3">
+          <div className="ks-mono ks-muted text-xs mb-3">{t('records.title')}</div>
+          <div className="space-y-2">
+            {[['bestRound', 'records.points'], ['fastest', 'records.rounds'], ['margin', 'records.points'], ['streak', 'records.wins']]
+              .filter(([key]) => records[key]).map(([key, unit]) => (
+                <div key={key} className="flex items-baseline gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="ks-cream text-sm">{t(`records.${key}`)}</div>
+                    <div className="ks-muted text-xs truncate">{records[key].name}{records[key].date ? ` · ${formatDate(records[key].date, loc)}` : ''}</div>
+                  </div>
+                  <div className="ks-display ks-gold text-lg font-bold whitespace-nowrap">{t(unit, { n: records[key].value.toLocaleString(loc) })}</div>
+                </div>
+              ))}
+          </div>
         </div>
 
         {/* Ranking bar */}
